@@ -150,6 +150,14 @@ main{padding:24px 0 64px;min-height:65vh}
 }
 .vis-q-text{font-weight:800;font-size:16.5px;color:var(--ink);line-height:1.45;margin-bottom:8px}
 .vis-q-intro{font-size:14.5px;color:var(--muted);line-height:1.58}
+.plain-summary{background:linear-gradient(180deg,#FFFBF0 0%,#FFFFFF 100%);border:2px solid var(--yellow);border-radius:20px;padding:20px 22px;margin-bottom:20px;box-shadow:0 10px 28px rgba(255,186,31,.14)}
+.plain-sum-tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--orange);margin-bottom:6px}
+.plain-sum-tag::before{content:"";width:18px;height:2.5px;background:var(--orange);border-radius:2px}
+.plain-summary h3{font-size:clamp(20px,2.6vw,26px);color:var(--ink);margin-bottom:10px}
+.plain-summary p{font-size:15.5px;line-height:1.65;color:#2E2A27;margin-bottom:10px}
+.plain-sum-list{list-style:none;display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1.5px solid rgba(255,186,31,.35)}
+.plain-sum-list li{position:relative;padding-left:24px;font-size:15px;line-height:1.55;color:var(--ink)}
+.plain-sum-list li::before{content:"✦";position:absolute;left:0;top:1px;color:var(--orange);font-weight:900}
 
 /* DARK MATRIX CARD */
 .dark-card{
@@ -490,6 +498,6 @@ footer b{color:var(--yellow)}
 
 <script src="js/matrix.js"></script>
 <script src="js/svg-matrix.js"></script>
-<script src="js/marina-razbor.js"></script>
+<script src="js/marina-razbor.js?v=20261219b"></script>
 </body>
 </html>
