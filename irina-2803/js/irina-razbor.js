@@ -418,12 +418,59 @@
     dest_social: dest.social.z,
   };
 
+  const IRINA_HORAR_META = {
+    dateStr: '18.12.2026',
+    timeStr: '21:21',
+    tzOffset: 3,
+    lat: 56.1333,
+    lon: 37.9333,
+    cityName: 'Рабочий посёлок Софрино',
+  };
+
+  // Зафиксированный живой расклад Ирины 5+3 карты (19.12.2026 в 21:54)
+  const IRINA_PINNED_TAROT = [
+    { id: 'cups-05', reversed: false },      // 1. Пятёрка Кубков
+    { id: 'maj-06', reversed: false },       // 2. Влюблённые (Матрица 6)
+    { id: 'maj-16', reversed: false },       // 3. Башня (Матрица 16)
+    { id: 'maj-18', reversed: false },       // 4. Луна
+    { id: 'swords-02', reversed: false },    // 5. Двойка Мечей
+    { id: 'maj-13', reversed: true },        // 6. Смерть (перев., Матрица 13)
+    { id: 'pentacles-02', reversed: false }, // 7. Двойка Пентаклей
+    { id: 'wands-09', reversed: false },     // 8. Девятка Скипетров
+  ];
+
+  let horarPack = null;
+  if (window.HorarCalc) {
+    const hc = HorarCalc.buildChart(IRINA_HORAR_META);
+    if (!hc.error) {
+      horarPack = { chart: hc, analysis: HorarCalc.analyzeHorary(hc, IRINA_CASE.question) };
+    }
+  }
+
   const state = {
     tab: 'razbor',
     pulseOn: true,
     secActive: {},
     activeMonthKey: '2027-03',
+    tarotSpread: null,
+    tarotActiveIdx: 0,
+    tarotShowExtra: true,
+    tarotDealAnim: false,
+    triadSynthesis: null,
+    horarPlanet: horarPack ? horarPack.analysis.querent.rulerId : null,
+    horarHouse: null,
   };
+
+  function buildIrinaTriad(spread) {
+    if (!spread || !window.TarotSpread) return null;
+    return TarotSpread.buildTriadSynthesis({
+      question: IRINA_CASE.question,
+      tarotSpread: spread,
+      horarPack,
+      advRes: { themeNames: 'Деньги, доход и финансовый рост', prognosisBlock: null },
+      M, inner, dest, age,
+    });
+  }
 
   const app = document.getElementById('app');
   const toastEl = document.getElementById('toast');
@@ -515,16 +562,55 @@
       `;
     }).join('');
 
+    const tarotBlockHtml = window.TarotSpread && state.tarotSpread
+      ? TarotSpread.renderTarotSection(state.tarotSpread, {
+          scope: 'irina',
+          activeIdx: state.tarotActiveIdx,
+          showExtra: state.tarotShowExtra,
+          dealAnim: state.tarotDealAnim,
+        })
+      : '';
+
+    const horarBlockHtml = horarPack && window.HorarUI
+      ? `<div class="vis-rows-list" id="visHorarRow" style="margin-bottom:22px">${HorarUI.renderVisualHorarRow(horarPack, {
+          activePlanet: state.horarPlanet,
+          activeHouse: state.horarHouse,
+          pulseOn: state.pulseOn,
+        })}</div>`
+      : '';
+
+    const triadBlockHtml = state.triadSynthesis && window.TarotSpread
+      ? `<div style="margin-top:22px">${TarotSpread.renderTriadSynthesisBlock(state.triadSynthesis)}</div>`
+      : '';
+
+    const brandStrategy = window.BrandStrategy
+      ? BrandStrategy.buildStrategy({
+          question: IRINA_CASE.question,
+          M, inner, dest,
+          tarotSpread: state.tarotSpread,
+          horarPack,
+          advRes: null,
+          name: 'Ирина',
+        })
+      : null;
+
+    const brandBlockHtml = brandStrategy && window.BrandStrategy
+      ? BrandStrategy.renderBlock(brandStrategy)
+      : '';
+
     return `
       <div class="vis-question-box">
         <div class="vis-q-meta">
           <span class="m-date-pill" style="background:var(--dark);color:#fff">Ирина · <b>${IRINA_CASE.date}</b> · Возраст: <b>${age} года</b></span>
           <span class="vis-q-badge">Код успеха: 1-3-3 (10-3-21)</span>
+          <span class="vis-q-badge" style="background:#FFF3CD;color:#7A5100">Хорар: 18.12.2026 · 21:21 · Софрино</span>
           <span class="vis-q-badge" style="background:#FFF3CD;color:#7A5100">Возраст сейчас: 6 - 17 → 5</span>
         </div>
         <p class="vis-q-text">«${esc(IRINA_CASE.question)}»</p>
-        <p class="vis-q-intro">В каждом разделе ниже сразу показана твоя матрица с подсвеченными точками именно этой причины и карта Таро - нажимай на любую точку или чип внутри раздела, чтобы сменить карту Таро прямо на месте</p>
+        <p class="vis-q-intro">На этой странице собрана полная связка твоего разбора: твой живой расклад Таро (5+3 карты), Хорар на момент вопроса, разбор 6 причин по Матрице Судьбы с подсветкой точек, единый синтез трёх систем и персональная мини-стратегия личного бренда</p>
       </div>
+
+      ${tarotBlockHtml}
 
       <section class="plain-summary">
         <div class="plain-sum-tag">Главное за 30 секунд · простым языком</div>
@@ -533,9 +619,22 @@
         <ul class="plain-sum-list">${IRINA_CASE.plainSummary.actions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
       </section>
 
+      ${horarBlockHtml}
+
+      <div class="sec-head" style="margin:6px 0 14px">
+        <div>
+          <div class="sec-tag">Шаг 3 · Глубокий разбор по Матрице Судьбы</div>
+          <h2 class="sec-title">6 причин <span class="or">затыка</span> по матрице</h2>
+        </div>
+      </div>
+
       <div class="vis-rows-list">
         ${rowsHtml}
       </div>
+
+      ${triadBlockHtml}
+
+      ${brandBlockHtml}
 
       <div class="cta-next-bar" style="margin-top:24px">
         <div>
@@ -671,9 +770,16 @@
   }
 
   function buildFullPlainText() {
+    const tarotTxt = state.tarotSpread && window.TarotSpread
+      ? TarotSpread.spreadToPlainText(state.tarotSpread, state.triadSynthesis)
+      : '';
+    const bs = window.BrandStrategy
+      ? BrandStrategy.buildStrategy({ question: IRINA_CASE.question, M, inner, dest, tarotSpread: state.tarotSpread, horarPack, advRes: null, name: 'Ирина' })
+      : null;
     return [
       `ПЕРСОНАЛЬНЫЙ РАЗБОР · ИРИНА (${IRINA_CASE.date})`,
       `Запрос: ${IRINA_CASE.question}`,
+      ...(tarotTxt ? ['', tarotTxt] : []),
       '',
       'ОБЩИЙ ИТОГ ПРОСТЫМИ СЛОВАМИ:',
       ...IRINA_CASE.plainSummary.paragraphs,
@@ -689,7 +795,8 @@
       ...IRINA_CASE.recommendations.work.map(w => `- ${w.title}: ${w.text}`),
       '',
       'ПОДРОБНЫЕ 6 ПРИЧИН:',
-      ...IRINA_CASE.sections.map(s => `${s.tag}\n${s.title}\n${s.text.join('\n')}`)
+      ...IRINA_CASE.sections.map(s => `${s.tag}\n${s.title}\n${s.text.join('\n')}`),
+      ...(bs && bs.plainText ? ['', bs.plainText] : []),
     ].join('\n\n');
   }
 
@@ -701,7 +808,7 @@
     else app.innerHTML = renderPlanTab();
   }
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const tabBtn = e.target.closest('.tab-btn, .js-switch-tab');
     if (tabBtn && tabBtn.dataset.tab) {
       state.tab = tabBtn.dataset.tab;
@@ -709,6 +816,75 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+
+    // Таро: клик по карте на столе подсвечивает её и прокручивает к открытому описанию
+    const tcSlot = e.target.closest('.tc-slot[data-tc-idx]');
+    if (tcSlot) {
+      const idx = Number(tcSlot.dataset.tcIdx) || 0;
+      state.tarotActiveIdx = idx;
+      const secWrap = tcSlot.closest('.tc-section');
+      if (secWrap) {
+        secWrap.querySelectorAll('.tc-slot[data-tc-idx]').forEach(el => {
+          el.classList.toggle('active', Number(el.dataset.tcIdx) === idx);
+        });
+        secWrap.querySelectorAll('.tc-card-row').forEach(el => {
+          el.classList.toggle('is-focused', Number(el.dataset.tcCardIdx) === idx);
+        });
+      }
+      const targetCard = document.getElementById(`tcCard-irina-${idx}`);
+      if (targetCard) targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    if (e.target.closest('.js-tc-toggle-extra')) {
+      state.tarotShowExtra = !state.tarotShowExtra;
+      render();
+      return;
+    }
+
+    if (e.target.closest('.js-tc-replay') && window.TarotSpread && state.tarotSpread) {
+      state.tarotDealAnim = true;
+      render();
+      TarotSpread.triggerDealAnimation('irina');
+      state.tarotDealAnim = false;
+      return;
+    }
+
+    if (e.target.closest('.js-tc-reshuffle') && window.TarotSpread) {
+      try {
+        const deck = await TarotSpread.ensureDeck();
+        const newSpread = TarotSpread.drawSpread(deck, IRINA_CASE.question, { M, inner, dest });
+        TarotSpread.saveSpread(IRINA_CASE.date, IRINA_CASE.question, newSpread);
+        state.tarotSpread = newSpread;
+        state.tarotActiveIdx = 0;
+        state.tarotDealAnim = true;
+        state.triadSynthesis = buildIrinaTriad(newSpread);
+        render();
+        TarotSpread.triggerDealAnimation('irina');
+        state.tarotDealAnim = false;
+        showToast('Выпал и сохранён новый расклад 5+3');
+      } catch (err) {
+        showToast('Не удалось загрузить колоду Таро - обнови страницу');
+      }
+      return;
+    }
+
+    // Хорар: клик по планете или дому на астрокарте
+    const vhorPt = e.target.closest('[data-vhorpt], .js-vhor-pt');
+    if (vhorPt) {
+      state.horarPlanet = vhorPt.dataset.vhorpt || vhorPt.dataset.pt;
+      state.horarHouse = null;
+      render();
+      return;
+    }
+    const vhorH = e.target.closest('[data-vhorhouse]');
+    if (vhorH) {
+      state.horarHouse = Number(vhorH.dataset.vhorhouse);
+      state.horarPlanet = null;
+      render();
+      return;
+    }
+
     if (e.target.closest('.js-toggle-pulse')) { state.pulseOn = !state.pulseOn; render(); return; }
     const chip = e.target.closest('.js-vis-chip');
     if (chip) {
@@ -733,4 +909,18 @@
 
   document.getElementById('curYear').textContent = new Date().getFullYear();
   render();
+
+  if (window.TarotSpread) {
+    TarotSpread.ensureDeck()
+      .then((deck) => {
+        const saved = TarotSpread.loadSavedSpread(deck, IRINA_CASE.date, IRINA_CASE.question, { M, inner, dest });
+        const initialSpread = saved || TarotSpread.buildPresetSpread(deck, IRINA_CASE.question, IRINA_PINNED_TAROT, '19.12.2026 в 21:54', { M, inner, dest });
+        if (initialSpread) {
+          state.tarotSpread = initialSpread;
+          state.triadSynthesis = buildIrinaTriad(initialSpread);
+          render();
+        }
+      })
+      .catch(() => {});
+  }
 })(window);
