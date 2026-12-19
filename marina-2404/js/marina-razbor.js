@@ -510,6 +510,55 @@
     line_zh: dest.social.t, line_m: dest.social.n,
   };
 
+  const MARINA_HORAR_META = {
+    dateStr: '18.12.2026',
+    timeStr: '22:01',
+    tzOffset: 3,
+    lat: 55.3875,
+    lon: 36.7317,
+    cityName: 'Наро-Фоминск (МО)',
+  };
+
+  function buildMarinaHorarPack() {
+    if (!window.HorarCalc) return null;
+    const chart = HorarCalc.buildChart(MARINA_HORAR_META);
+    if (!chart || chart.error) return null;
+    const analysis = HorarCalc.analyzeHorary(chart, MARINA_CASE.question);
+    // Уточняем человеческую трактовку строго по реальным положениям карты Марины (продажа квартиры):
+    // ASC 2°54' Девы (ранний), У1 Меркурий 19°06' Стрельца в 4 доме (Изгнание + сожжение),
+    // У4 Марс 7°28' Девы в 1 доме (обитель и экзальтация Меркурия),
+    // У7 покупатель Юпитер 26°58' Льва ретро в 12 доме, У10 цена Венера 11°03' Скорпиона в Изгнании,
+    // Уран ретро в 10 доме, Луна 15°31' Овна в 8 доме после соединения с Сатурном -> трин к Меркурию (4°) и Юпитеру (11,4°).
+    analysis.verdict.plainAnswer = 'Квартира сама по себе хороший актив, но сделка пока держится на паузе из-за перенапряжения вокруг цены и «невидимости» объявления для своего покупателя. Тяжёлый тормоз уже остаётся позади, и как только ты перестанешь снижать цену из тревоги и обновишь подачу, ситуация начнёт сдвигаться к реальному покупателю';
+    analysis.humanStory = {
+      sections: [
+        {
+          tag: '1 · Что происходит сейчас по карте вопроса',
+          title: 'Тяжёлая пауза уже позади, но ситуация с продажей ещё дозревает',
+          text: 'Асцендент в самом начале знака (2°54\' Девы) показывает, что развязка ещё впереди и условия сделки будут меняться. Ты сама в карте (Меркурий) стоишь прямо в доме квартиры (4 дом), но в слабом и «перегретом» положении (сожжение): это точное отражение усталости и сильного внутреннего напряжения, когда мысли о продаже буквально не дают спокойно выдохнуть. Луна в 8 доме (тревога о деньгах и выгоде) только что вышла из тяжёлого соединения с Сатурном - самый глухой застой и полоса задержек уже остаются позади.'
+        },
+        {
+          tag: '2 · В чём главный затык продажи по хорару',
+          title: 'Квартира «держится за тебя», цена занижена, а покупатель пока в тени',
+          text: 'Карта подсвечивает сразу три точные причины. Во-первых, сама квартира (Марс, управитель 4 дома) стоит прямо в твоём 1 доме и сильно «привязана» к тебе - жильё внутренне ещё не отпущено. Во-вторых, управитель цены (Венера, 10 дом) стоит в Изгнании, а в самом 10 доме ретроградный Уран: это и есть скачки с ценником и ловушка «уже ниже некуда опускать», которая только сбивает ощущение ценности. В-третьих, покупатель (Юпитер, 7 дом) сейчас скрыт в 12 доме и ретрограден - свой клиент либо ещё не видит объявление в общей ленте, либо колеблется и вернётся позже.'
+        },
+        {
+          tag: '3 · Куда всё развернётся и на что опереться',
+          title: 'Квартира ценный актив, а Луна уже ведёт к сближению с покупателем',
+          text: 'Парс Фортуны (точка главной ценности) стоит прямо в 4 доме квартиры - значит, с самим объектом всё в порядке, это не «зависший неликвид». Главное движение даёт Луна: впереди у неё гармоничные сходящиеся трины сначала к тебе (Меркурий через 4°), а затем напрямую к покупателю (Юпитер через 11,4°). Как только ты спокойно пересоберёшь условия и подачу без демпинга, сделка начнёт выходить из тени.'
+        }
+      ],
+      actions: [
+        'Убери суету и постоянное снижение цены: карта подтверждает, что заниженный ценник сейчас не ускоряет продажу, а только ослабляет позицию.',
+        'Перезапусти видимость объявления: покупатель в карте «в 12 доме» (скрыт) - нужны новые светлые фото, свежее объявление и активный вывод объекта на глаза людям.',
+        'Отпусти внутреннюю хватку за квартиру (У4 в 1 доме): передай показы и торг спокойному агенту, чтобы снять «перегрев» и дать сделке созреть.'
+      ]
+    };
+    return { chart, analysis };
+  }
+
+  const horarPack = buildMarinaHorarPack();
+
   const state = {
     tab: 'razbor',           // razbor | periods | plan
     pulseOn: true,
@@ -521,7 +570,31 @@
     customArcOverride: null, // Для 13 и 9, которых нет прямо на кружке матрицы, но есть в прогнозе/адресе
     activeMonthKey: '2027-03',
     feedback: {},            // { fb1: 'yes' | 'part' | 'no' }
+    horarPlanet: null,
+    horarHouse: null,
+    tarotSpread: null,
+    tarotActiveIdx: 0,
+    tarotShowExtra: true,
+    tarotDealAnim: false,
+    triadSynthesis: null,
   };
+
+  function buildMarinaTriad(spread) {
+    if (!spread || !window.TarotSpread) return null;
+    return TarotSpread.buildTriadSynthesis({
+      question: MARINA_CASE.question,
+      tarotSpread: spread,
+      horarPack,
+      advRes: {
+        themeNames: 'продажа квартиры и финансы',
+        prognosisBlock: {
+          ageLabel: 'Возраст 36,25-37,5 лет (13-16-11)',
+          curMonthTitle: 'Декабрь 2026 - старт окон 2027'
+        }
+      },
+      M, inner, dest, age,
+    });
+  }
 
   const app = document.getElementById('app');
   const toastEl = document.getElementById('toast');
@@ -632,35 +705,76 @@
       `;
     }).join('');
 
+    const afterRevealCls = state.tarotDealAnim ? 'tc-after-reveal' : 'tc-after-reveal is-open';
+    const tarotBlockHtml = window.TarotSpread
+      ? (state.tarotSpread
+          ? TarotSpread.renderTarotSection(state.tarotSpread, {
+              scope: 'marina',
+              activeIdx: state.tarotActiveIdx,
+              showExtra: state.tarotShowExtra,
+              dealAnim: state.tarotDealAnim,
+            })
+          : TarotSpread.renderClosedTarotTable({ question: MARINA_CASE.question, scope: 'marina' }))
+      : '';
+
+    const horarBlockHtml = horarPack && window.HorarUI
+      ? `<div class="vis-rows-list" style="margin-bottom:22px">${HorarUI.renderVisualHorarRow(horarPack, {
+          activePlanet: state.horarPlanet,
+          activeHouse: state.horarHouse,
+          pulseOn: state.pulseOn,
+        })}</div>`
+      : '';
+
+    const triadBlockHtml = state.triadSynthesis && window.TarotSpread
+      ? `<div style="margin-top:22px">${TarotSpread.renderTriadSynthesisBlock(state.triadSynthesis)}</div>`
+      : '';
+
     return `
       <div class="vis-question-box">
         <div class="vis-q-meta">
           <span class="m-date-pill" style="background:var(--dark);color:#fff">Марина · <b>${MARINA_CASE.date}</b> · Возраст: <b>36 лет</b></span>
           <span class="vis-q-badge">СПб · ул. Гудиловская, д. 9</span>
-          <span class="vis-q-badge" style="background:#FFF3CD;color:#7A5100">Возрастной период: 13 - 16 → 11</span>
+          <span class="vis-q-badge" style="background:#FFF3CD;color:#7A5100">Хорар: 18.12.2026 · 22:01 МСК · Наро-Фоминск</span>
+          <span class="vis-q-badge" style="background:#FFF3CD;color:#7A5100">Возраст: 13 - 16 → 11</span>
         </div>
         <p class="vis-q-text">«${esc(MARINA_CASE.question)}»</p>
-        <p class="vis-q-intro">В каждом разделе ниже сразу показана твоя матрица с подсвеченными точками именно этой причины и карта Таро - нажимай на любую точку или чип внутри раздела, чтобы сменить карту Таро прямо на месте</p>
-      </div>
-      ${MARINA_CASE.plainSummary ? `
-        <section class="plain-summary">
-          <div class="plain-sum-tag">Главное за 30 секунд · простым языком</div>
-          <h3>${esc(MARINA_CASE.plainSummary.title)}</h3>
-          ${MARINA_CASE.plainSummary.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
-          <ul class="plain-sum-list">${MARINA_CASE.plainSummary.actions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
-        </section>
-      ` : ''}
-
-      <div class="vis-rows-list">
-        ${rowsHtml}
+        <p class="vis-q-intro">На этой странице собраны все три слоя твоего разбора: сначала сделай живой расклад Таро 5+3 карты в настоящем моменте, ниже посмотри свой Хорар на момент вопроса и подробный разбор 6 причин по Матрице, а внизу после выкладки карт откроется единый синтез Таро + Хорар + Матрица</p>
       </div>
 
-      <div class="cta-next-bar" style="margin-top:24px">
-        <div>
-          <b>Готова посмотреть, когда лучше продавать?</b>
-          <span>Прогноз вперёд на 2027-2028, визуальный График энергии, табличка ЛиС и конкретные сильные даты</span>
+      ${tarotBlockHtml}
+
+      <div class="${afterRevealCls}" data-reveal-scope="marina">
+        ${MARINA_CASE.plainSummary ? `
+          <section class="plain-summary">
+            <div class="plain-sum-tag">Главное за 30 секунд · простым языком</div>
+            <h3>${esc(MARINA_CASE.plainSummary.title)}</h3>
+            ${MARINA_CASE.plainSummary.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
+            <ul class="plain-sum-list">${MARINA_CASE.plainSummary.actions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+          </section>
+        ` : ''}
+
+        ${horarBlockHtml}
+
+        <div class="sec-head" style="margin:6px 0 14px">
+          <div>
+            <div class="sec-tag">Шаг 3 · Глубокий разбор по Матрице Судьбы</div>
+            <h2 class="sec-title">6 причин <span class="or">затыка</span> по матрице</h2>
+          </div>
         </div>
-        <button type="button" class="btn js-switch-tab" data-tab="periods">Открыть прогноз и окна →</button>
+
+        <div class="vis-rows-list">
+          ${rowsHtml}
+        </div>
+
+        ${triadBlockHtml}
+
+        <div class="cta-next-bar" style="margin-top:24px">
+          <div>
+            <b>Готова посмотреть, когда лучше продавать?</b>
+            <span>Прогноз вперёд на 2027-2028, визуальный График энергии, табличка ЛиС и конкретные сильные даты</span>
+          </div>
+          <button type="button" class="btn js-switch-tab" data-tab="periods">Открыть прогноз и окна →</button>
+        </div>
       </div>
     `;
   }
@@ -875,6 +989,16 @@
       ...MARINA_CASE.plainSummary.paragraphs,
       ...MARINA_CASE.plainSummary.actions.map((a, i) => `${i + 1}. ${a}`),
       '',
+      ...(state.tarotSpread && window.TarotSpread ? [
+        TarotSpread.spreadToPlainText(state.tarotSpread, state.triadSynthesis),
+        ''
+      ] : []),
+      ...(horarPack ? [
+        `ХОРАРНАЯ КАРТА (${horarPack.chart.meta.dateStr} ${horarPack.chart.meta.timeStr} ${horarPack.chart.meta.tzLabel}, ${horarPack.chart.meta.cityName}):`,
+        horarPack.analysis.verdict.plainAnswer,
+        ...horarPack.analysis.humanStory.sections.map(s => `${s.tag}: ${s.title}\n${s.text}`),
+        ''
+      ] : []),
       MARINA_CASE.intro,
       '',
       ...MARINA_CASE.sections.map(s => `${s.tag}\n${s.title}\n${s.text.join('\n')}`),
@@ -896,12 +1020,91 @@
     return `Обратная связь по разбору матрицы (Марина, ${MARINA_CASE.date}, Гудиловская д. 9):\n\n${lines.join('\n')}`;
   }
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const tabBtn = e.target.closest('.tab-btn, .js-switch-tab');
     if (tabBtn && tabBtn.dataset.tab) {
       state.tab = tabBtn.dataset.tab;
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // Таро: клик по выложенной карте на столе -> фокус и скролл к её разбору
+    const tcSlot = e.target.closest('.tc-slot[data-tc-idx]');
+    if (tcSlot) {
+      const idx = Number(tcSlot.dataset.tcIdx) || 0;
+      state.tarotActiveIdx = idx;
+      const secWrap = tcSlot.closest('.tc-section');
+      if (secWrap) {
+        secWrap.querySelectorAll('.tc-slot[data-tc-idx]').forEach(el => {
+          el.classList.toggle('active', Number(el.dataset.tcIdx) === idx);
+        });
+        secWrap.querySelectorAll('.tc-card-row').forEach(el => {
+          el.classList.toggle('is-focused', Number(el.dataset.tcCardIdx) === idx);
+        });
+      }
+      const targetCard = document.getElementById(`tcCard-marina-${idx}`);
+      if (targetCard) targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const tcToggleExtra = e.target.closest('.js-tc-toggle-extra');
+    if (tcToggleExtra) {
+      state.tarotShowExtra = !state.tarotShowExtra;
+      render();
+      return;
+    }
+
+    const tcReplay = e.target.closest('.js-tc-replay');
+    if (tcReplay && window.TarotSpread) {
+      state.tarotDealAnim = true;
+      render();
+      TarotSpread.triggerDealAnimation('marina');
+      state.tarotDealAnim = false;
+      return;
+    }
+
+    const tcSkip = e.target.closest('.js-tc-skip');
+    if (tcSkip) {
+      const horEl = document.getElementById('visHorarRow');
+      if (horEl) horEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    const tcDealOrReshuffle = e.target.closest('.js-tc-deal-now, .js-tc-reshuffle');
+    if (tcDealOrReshuffle && window.TarotSpread) {
+      const isFreshNew = tcDealOrReshuffle.classList.contains('js-tc-reshuffle');
+      try {
+        const deck = await TarotSpread.ensureDeck();
+        const newSpread = TarotSpread.drawSpread(deck, MARINA_CASE.question, { M, inner, dest });
+        TarotSpread.saveSpread(MARINA_CASE.date, MARINA_CASE.question, newSpread);
+        state.tarotSpread = newSpread;
+        state.tarotActiveIdx = 0;
+        state.tarotDealAnim = true;
+        state.triadSynthesis = buildMarinaTriad(newSpread);
+        render();
+        TarotSpread.triggerDealAnimation('marina');
+        state.tarotDealAnim = false;
+        showToast(isFreshNew ? 'Выпал и сохранён новый расклад 5+3' : 'Расклад 5+3 сделан и сохранён под этот запрос');
+      } catch (err) {
+        showToast('Не удалось загрузить колоду Таро - обнови страницу');
+      }
+      return;
+    }
+
+    // Хорар: клик по планете или дому на астрокарте
+    const vhorPt = e.target.closest('[data-vhorpt], .js-vhor-pt');
+    if (vhorPt) {
+      state.horarPlanet = vhorPt.dataset.vhorpt || vhorPt.dataset.pt;
+      state.horarHouse = null;
+      render();
+      return;
+    }
+    const vhorH = e.target.closest('[data-vhorhouse]');
+    if (vhorH) {
+      state.horarHouse = Number(vhorH.dataset.vhorhouse);
+      state.horarPlanet = null;
+      render();
       return;
     }
 
@@ -959,4 +1162,17 @@
 
   document.getElementById('curYear').textContent = new Date().getFullYear();
   render();
+
+  if (window.TarotSpread) {
+    TarotSpread.ensureDeck()
+      .then((deck) => {
+        const saved = TarotSpread.loadSavedSpread(deck, MARINA_CASE.date, MARINA_CASE.question, { M, inner, dest });
+        if (saved) {
+          state.tarotSpread = saved;
+          state.triadSynthesis = buildMarinaTriad(saved);
+          render();
+        }
+      })
+      .catch(() => {});
+  }
 })(window);
