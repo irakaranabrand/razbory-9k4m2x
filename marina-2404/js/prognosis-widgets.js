@@ -368,6 +368,23 @@
       .pw-ex-row.minus{background:#FEF2F2;color:#7F1D1D}
       .pw-ex-row.plus{background:#F0FDF4;color:#14532D}
 
+      /* МАТРИЦА ВНУТРИ КАЖДОГО РАЗДЕЛА (ПК: 2 колонки рядом · Телефон: матрица сверху -> текст снизу) */
+      .vis-rows-list{display:flex;flex-direction:column;gap:22px}
+      .vis-row-card{display:grid;grid-template-columns:minmax(330px,430px) minmax(0,1fr);gap:20px;align-items:start;background:#FFFFFF;border:1.5px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 8px 26px rgba(31,28,26,.05)}
+      .vis-row-visual{min-width:0}
+      .vis-row-visual .dark-card{padding:14px;border-radius:20px;box-shadow:0 12px 32px rgba(22,20,18,.18)}
+      .vis-row-visual .vis-tarot-dock{margin-top:12px;padding-top:12px}
+      .vis-row-content{min-width:0;display:flex;flex-direction:column;gap:10px}
+      .vis-row-content .vis-r-title{font-size:clamp(19px,2.2vw,24px);line-height:1.22;margin:2px 0 4px}
+      .vis-row-content .vis-r-body p{font-size:15px;line-height:1.62;color:#2E2A27;margin-bottom:8px}
+      .vis-row-content .vis-r-body p:last-child{margin-bottom:0}
+      .vis-row-extra{margin-top:4px}
+      .vis-codes-bar{margin-bottom:20px}
+
+      @media(max-width:960px){
+        .vis-row-card{grid-template-columns:1fr;gap:16px;padding:14px;border-radius:20px}
+        .vis-row-visual .dark-card{max-width:460px;margin:0 auto}
+      }
       @media(max-width:860px){
         .pw-pair.two-col,.pw-f-stages,.pw-rec-grid,.pw-ex-grid{grid-template-columns:1fr}
       }

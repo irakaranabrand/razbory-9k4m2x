@@ -515,6 +515,7 @@
   const state = {
     tab: 'razbor',           // razbor | periods | plan
     pulseOn: true,
+    secActive: {},
     secId: 'reason-1',
     activePt: 'c',
     activeDef: 'c',
@@ -567,38 +568,77 @@
   }
 
   function renderRazborTab() {
-    const activeSec = NADYA_CASE.sections.find(s => s.id === state.secId) || NADYA_CASE.sections[0];
-    const curPt = state.activePt || activeSec.leadPointKey;
-    const curDefKey = state.activeDef || activeSec.leadPointDef;
-    const curVal = state.customArcOverride || (pointMap[curPt] !== undefined ? pointMap[curPt] : activeSec.leadArc);
-    const def = MatrixSVG.PERSONAL_POINT_DEFS[curDefKey] || MatrixSVG.PERSONAL_POINT_DEFS.e;
-    const arcInfo = ARC_INFO[curVal] || ARC_INFO[11];
+    const rowsHtml = NADYA_CASE.sections.map((sec, idx) => {
+      const saved = state.secActive[sec.id];
+      const curPt = (saved && saved.pt) || sec.leadPointKey;
+      const curDefKey = (saved && saved.def) || sec.leadPointDef;
+      const curVal = (saved && saved.val) || (pointMap[curPt] !== undefined ? pointMap[curPt] : sec.leadArc);
+      const def = MatrixSVG.PERSONAL_POINT_DEFS[curDefKey] || MatrixSVG.PERSONAL_POINT_DEFS.e;
+      const arcInfo = ARC_INFO[curVal] || ARC_INFO[11];
+      const hlKeys = sec.highlightKeys.includes(curPt) ? sec.highlightKeys : [...sec.highlightKeys, curPt];
 
-    const hlKeys = activeSec.highlightKeys.includes(curPt)
-      ? activeSec.highlightKeys
-      : [...activeSec.highlightKeys, curPt];
+      const svgHtml = MatrixSVG.renderPersonalSVG(M, inner, dest, age, curPt, {
+        prefix: `gnad_s${idx}`, attrPrefix: 'vis', highlightKeys: hlKeys,
+      });
+      const tarotHtml = renderTarotCardHTML(curVal, def.label.split('·')[0].trim(), true);
 
-    const svgHtml = MatrixSVG.renderPersonalSVG(M, inner, dest, age, curPt, {
-      prefix: 'gnad',
-      attrPrefix: 'vis',
-      highlightKeys: hlKeys,
-    });
+      return `
+        <article class="vis-row-card" data-sec-wrap="${sec.id}">
+          <div class="vis-row-visual">
+            <div class="dark-card">
+              <div class="matrix-card-top">
+                <span class="m-date-pill">Подсвечено: <b>${esc(sec.tag.split('·')[0].trim())}</b></span>
+                <button type="button" class="pulse-btn js-toggle-pulse">${state.pulseOn ? '✦ Неон вкл' : '✧ Неон пауза'}</button>
+              </div>
+              ${svgHtml}
+              <div class="vis-tarot-dock">
+                ${tarotHtml}
+                <div class="vis-tarot-info">
+                  <div class="pt-label" style="color:var(--yellow)">Активная точка</div>
+                  <h4>${curVal} · ${esc(arcInfo.name)}</h4>
+                  <div class="vis-tarot-ptname">${esc(def.label)}</div>
+                  <p class="vis-tarot-desc">${esc(arcInfo.short)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
 
-    const roleLabel = state.customArcOverride
-      ? 'Прогноз 2027 / возраст'
-      : def.label.split('·')[0].trim();
-
-    const tarotHtml = renderTarotCardHTML(curVal, roleLabel, false);
+          <div class="vis-row-content">
+            <div class="vis-reason-top">
+              <span class="vis-r-tag">${esc(sec.tag)}</span>
+            </div>
+            <h3 class="vis-r-title">${esc(sec.title)}</h3>
+            <div class="vis-r-body">
+              ${sec.text.map(p => `<p>${esc(p)}</p>`).join('')}
+            </div>
+            ${sec.id === 'reason-5' && window.PrognosisWidgets ? `
+              <div class="pw-pair vis-row-extra">
+                ${PrognosisWidgets.renderEnergyGraphCard(11, 4, 1989, { curYear: 2026, startYear: 2025, endYear: 2030, caption: 'В 2027-2028 уровень энергии 2 и 1 (не трать силы на чужих, береги ресурс!), а в 2029 взлёт на абсолютный максимум 9 из 9!' })}
+                ${PrognosisWidgets.renderLisTableCard(11, 4, 1989, [2027, 2028, 2029], { caption: 'В 2027 - суперпики в январе (+10), феврале (+6), мае (+14!) и июне (+12!); в 2028 - годовой плюс (+4); в 2029 - мощнейший годовой взлёт (+12)!' })}
+              </div>
+            ` : ''}
+            <div class="vis-chips-row">
+              ${sec.chips.map(ch => `
+                <button type="button" class="vis-pt-chip ${curPt === ch.pt ? 'active' : ''} js-vis-chip"
+                  data-sec="${sec.id}" data-pt="${ch.pt}" data-def="${ch.def}" data-val="${ch.val}">
+                  <b>${ch.val}</b> ${esc(ch.label)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
 
     return `
       <div class="vis-question-box">
         <div class="vis-q-meta">
-          <span class="m-date-pill" style="background:var(--dark);color:#fff">Надя · <b>${NADYA_CASE.date}</b> · Возраст: <b>37 лет</b></span>
+          <span class="m-date-pill" style="background:var(--dark);color:#fff">Надя (Надежда) · <b>${NADYA_CASE.date}</b> · Возраст: <b>37 лет</b></span>
           <span class="vis-q-badge">Цель: от 200.000₽/мес и закрыть ипотеку</span>
           <span class="vis-q-badge" style="background:#FFF3CD;color:#7A5100">Возрастной период: 4 - 21 → 7 (окт 2026 - янв 2028)</span>
         </div>
         <p class="vis-q-text">«${esc(NADYA_CASE.question)}»</p>
-        <p class="vis-q-intro">${esc(NADYA_CASE.intro)}</p>
+        <p class="vis-q-intro">В каждом разделе ниже сразу показана твоя матрица с подсвеченными точками именно этой причины и карта Таро - нажимай на любую точку или чип внутри раздела, чтобы сменить карту Таро прямо на месте</p>
       </div>
       ${NADYA_CASE.plainSummary ? `
         <section class="plain-summary">
@@ -609,111 +649,16 @@
         </section>
       ` : ''}
 
-      <div class="vis-layout">
-        <div class="vis-sticky">
-          <div class="dark-card vis-stage-card">
-            <div class="matrix-card-top">
-              <span class="m-date-pill">Подсвечено: <b>${esc(activeSec.tag.split('·')[0].trim())}</b></span>
-              <button type="button" class="pulse-btn js-toggle-pulse">${state.pulseOn ? '✦ Неон вкл' : '✧ Неон пауза'}</button>
-            </div>
-            ${svgHtml}
-            <div class="vis-tarot-dock">
-              ${tarotHtml}
-              <div class="vis-tarot-info">
-                <div class="pt-label" style="color:var(--yellow)">${state.customArcOverride ? esc(roleLabel) : 'Активная точка матрицы'}</div>
-                <h4>${curVal} · ${esc(arcInfo.name)}</h4>
-                <div class="vis-tarot-ptname">${state.customArcOverride ? esc(arcInfo.kw) : esc(def.label)}</div>
-                <p class="vis-tarot-desc">${esc(arcInfo.short)}</p>
-              </div>
-            </div>
-          </div>
+      <div class="vis-rows-list">
+        ${rowsHtml}
+      </div>
 
-          <div class="dest-card">
-            <div class="sec-tag" style="margin-bottom:4px">Ключевые коды матрицы Нади</div>
-            <div class="dest-grid">
-              <div class="dest-item">
-                <div class="dest-item-lbl">Денежный канал</div>
-                <div class="dest-formula">
-                  <button class="d-ball js-vis-ptbtn" data-pt="c1" data-def="c1" data-val="12"><span>Вход</span><b>12</b></button>
-                  <i>-</i>
-                  <button class="d-ball main js-vis-ptbtn" data-pt="x2" data-def="x2" data-val="6"><span>Центр $</span><b>6</b></button>
-                  <i>-</i>
-                  <button class="d-ball js-vis-ptbtn" data-pt="x" data-def="x" data-val="21"><span>Баланс</span><b>21</b></button>
-                </div>
-              </div>
-              <div class="dest-item">
-                <div class="dest-item-lbl">Хвост и камень $</div>
-                <div class="dest-formula">
-                  <button class="d-ball js-vis-ptbtn" data-pt="c" data-def="c" data-val="9"><span>Камень</span><b>9</b></button>
-                  <i>-</i>
-                  <button class="d-ball main js-vis-ptbtn" data-pt="d2" data-def="d2" data-val="15"><span>Ошибка</span><b>15</b></button>
-                  <i>-</i>
-                  <button class="d-ball planet js-vis-ptbtn" data-pt="d" data-def="d" data-val="6"><span>Прораб.</span><b>6</b></button>
-                </div>
-              </div>
-              <div class="dest-item">
-                <div class="dest-item-lbl">Возраст сейчас (37,5-38,75)</div>
-                <div class="dest-formula">
-                  <button class="d-ball spirit js-vis-ptbtn" data-pt="b" data-def="b" data-val="4"><span>Энерг. 1</span><b>4</b></button>
-                  <i>+</i>
-                  <button class="d-ball spirit js-vis-ptbtn" data-pt="x" data-def="x" data-val="21"><span>Энерг. 2</span><b>21</b></button>
-                  <i>=</i>
-                  <button class="d-ball planet js-vis-ptbtn" data-pt="b1" data-def="b1" data-val="7"><span>Итог</span><b>7</b></button>
-                </div>
-              </div>
-              <div class="dest-item">
-                <div class="dest-item-lbl">Предназначения</div>
-                <div class="dest-formula">
-                  <button class="d-ball js-vis-ptbtn" data-pt="dest_personal" data-def="dest_personal" data-val="3"><span>Личное</span><b>3</b></button>
-                  <button class="d-ball js-vis-ptbtn" data-pt="dest_social" data-def="dest_social" data-val="6"><span>Соц.</span><b>6</b></button>
-                  <button class="d-ball planet js-vis-ptbtn" data-pt="dest_planetary" data-def="dest_planetary" data-val="15"><span>Планет.</span><b>15</b></button>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div class="cta-next-bar" style="margin-top:24px">
+        <div>
+          <b>Готова увидеть свои лучшие месяцы и даты для рывка в 2027-2029?</b>
+          <span>Прогноз вперёд простыми словами, визуальный График энергии, табличка ЛиС и сильные даты</span>
         </div>
-
-        <div class="vis-right">
-          <div class="vis-reasons">
-            ${NADYA_CASE.sections.map(sec => {
-              const isSel = sec.id === activeSec.id;
-              return `
-                <article class="vis-reason-card ${isSel ? 'active' : ''}" data-vis-sec="${sec.id}">
-                  <div class="vis-reason-top">
-                    <span class="vis-r-tag">${esc(sec.tag)}</span>
-                    <span class="vis-r-hint">${isSel ? '✦ Подсвечено слева' : 'Нажми, чтобы подсветить точки'}</span>
-                  </div>
-                  <h3 class="vis-r-title">${esc(sec.title)}</h3>
-                  <div class="vis-r-body">
-                    ${sec.text.map(p => `<p>${esc(p)}</p>`).join('')}
-                  </div>
-                  ${sec.id === 'reason-5' && window.PrognosisWidgets ? `
-                    <div class="pw-pair" style="margin:12px 0">
-                      ${PrognosisWidgets.renderEnergyGraphCard(11, 4, 1989, { curYear: 2026, startYear: 2025, endYear: 2030, caption: 'Видно чётко: в 2027-2028 уровень энергии 2 и 1 (не трать силы на чужих, береги ресурс!), а в 2029 взлёт на абсолютный максимум 9 из 9!' })}
-                      ${PrognosisWidgets.renderLisTableCard(11, 4, 1989, [2027, 2028, 2029], { caption: 'В 2027 - суперпики в январе (+10), феврале (+6), мае (+14!) и июне (+12!); в 2028 - годовой плюс (+4); в 2029 - мощнейший годовой взлёт (+12)!' })}
-                    </div>
-                  ` : ''}
-                  <div class="vis-chips-row">
-                    ${sec.chips.map(ch => `
-                      <button type="button" class="vis-pt-chip ${(!state.customArcOverride && curPt === ch.pt) ? 'active' : ''} js-vis-chip"
-                        data-sec="${sec.id}" data-pt="${ch.pt}" data-def="${ch.def}" data-val="${ch.val}">
-                        <b>${ch.val}</b> ${esc(ch.label)}
-                      </button>
-                    `).join('')}
-                  </div>
-                </article>
-              `;
-            }).join('')}
-          </div>
-
-          <div class="cta-next-bar">
-            <div>
-              <b>Готова увидеть свои лучшие месяцы и даты для рывка в 2027?</b>
-              <span>Мы рассчитали все 13 месяцев до конца 2027 года и сильные даты для запусков, эфиров и роста чека</span>
-            </div>
-            <button type="button" class="btn js-switch-tab" data-tab="periods">Открыть окна роста 2027 →</button>
-          </div>
-        </div>
+        <button type="button" class="btn js-switch-tab" data-tab="periods">Открыть прогноз и окна →</button>
       </div>
     `;
   }
@@ -967,51 +912,16 @@
     const chip = e.target.closest('.js-vis-chip');
     if (chip) {
       e.stopPropagation();
-      state.secId = chip.dataset.sec;
-      state.activePt = chip.dataset.pt;
-      state.activeDef = chip.dataset.def;
-      state.activeVal = Number(chip.dataset.val);
-      state.customArcOverride = null;
+      state.secActive[chip.dataset.sec] = { pt: chip.dataset.pt, def: chip.dataset.def, val: Number(chip.dataset.val) };
       render();
       return;
     }
 
-    const ptBtn = e.target.closest('.js-vis-ptbtn');
-    if (ptBtn) {
-      state.activePt = ptBtn.dataset.pt;
-      state.activeDef = ptBtn.dataset.def;
-      state.activeVal = Number(ptBtn.dataset.val);
-      state.customArcOverride = null;
-      render();
-      return;
-    }
-
-    const arcBtn = e.target.closest('.js-arc-preview');
-    if (arcBtn) {
-      state.customArcOverride = Number(arcBtn.dataset.arc);
-      render();
-      return;
-    }
-
-    const svgPt = e.target.closest('.m-pt[data-vispt]');
+    const svgPt = e.target.closest('.m-pt[data-vispt], [data-vispt]');
     if (svgPt) {
-      state.activePt = svgPt.dataset.vispt;
-      state.activeDef = svgPt.dataset.visdef || svgPt.dataset.vispt;
-      state.activeVal = Number(svgPt.dataset.val);
-      state.customArcOverride = null;
-      render();
-      return;
-    }
-
-    const secCard = e.target.closest('.vis-reason-card');
-    if (secCard) {
-      const sec = NADYA_CASE.sections.find(s => s.id === secCard.dataset.visSec);
-      if (sec) {
-        state.secId = sec.id;
-        state.activePt = sec.leadPointKey;
-        state.activeDef = sec.leadPointDef;
-        state.activeVal = sec.leadArc;
-        state.customArcOverride = null;
+      const wrap = svgPt.closest('[data-sec-wrap]');
+      if (wrap) {
+        state.secActive[wrap.dataset.secWrap] = { pt: svgPt.dataset.vispt, def: svgPt.dataset.visdef || svgPt.dataset.vispt, val: Number(svgPt.dataset.val) };
         render();
       }
       return;
