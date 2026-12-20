@@ -216,8 +216,8 @@
         ]
       },
       {
-        id: 'reason-5',
-        tag: 'Причина 5 · Новая прогностика 2027-2029 (ЛиС, График энергии и Имя)',
+        id: 'reason-6',
+        tag: 'Причина 6 · Новая прогностика 2027-2029 (ЛиС, График энергии и Имя)',
         title: 'Секрет имени «Надежда» vs «Надя», суперпики мая-июня 2027, как не выгореть и главный прорыв 2029 года',
         leadArc: 10,
         leadPointKey: 'e',
@@ -523,7 +523,83 @@
     customArcOverride: null,
     activeMonthKey: '2027-07',
     feedback: {},            // { fb1: 'yes' | 'part' | 'no' }
+    horarPlanet: null,
+    horarHouse: null,
+    tarotSpread: null,
+    tarotActiveIdx: 0,
+    tarotShowExtra: true,
+    tarotDealAnim: false,
+    triadSynthesis: null,
   };
+
+  const NADYA_HORAR_META = {
+    dateStr: '18.12.2026',
+    timeStr: '22:51',
+    tzOffset: 3,
+    lat: 55.0114,
+    lon: 36.4694,
+    cityName: 'Малоярославец (Калужская обл.)',
+  };
+
+  function buildNadyaHorarPack() {
+    if (!window.HorarCalc) return null;
+    const chart = HorarCalc.buildChart(NADYA_HORAR_META);
+    if (!chart || chart.error) return null;
+    // Фокус вопроса - выход из тени, проявленность и доход 200К/мес (2/10 дома + 4 дом ипотеки)
+    const horarFocusQ = 'Как выйти из тени, заявить о себе, запустить свои обучения и выйти на доход 200 тысяч в месяц в 2027 году?';
+    const analysis = HorarCalc.analyzeHorary(chart, horarFocusQ);
+    // Уточняем человеческую трактовку строго по реальным положениям карты Нади (18.12.2026 22:51 МСК, Малоярославец):
+    // ASC 10°57' Девы (радикальная), MC 3°40' Близнецов -> У1 и У10 = Меркурий 19°09' Стрельца в 4 доме (под лучами Солнца 26°54' Стрельца, расходящееся соединение),
+    // У2 (свои деньги) Венера 11°05' Скорпиона в 3 доме (блог, речь, обучения) в Изгнании + взаимный негатив с Луной,
+    // Луна 15°59' Овна в 8 доме (ипотека, долги, тревога) после соединения с Сатурном (8° назад) -> сходящийся трин к Меркурию (3,2°), Солнцу (10,9°) и Юпитеру (11°),
+    // Парс Фортуны 0°02' Козерога в 4 доме (жильё и фундамент), Уран ретро 2°45' Близнецов в 9 доме (обучения, медиа) прямо у MC, Марс и Юпитер ретро в 12 доме (тень).
+    analysis.verdict.plainAnswer = 'Карта даёт уверенный зелёный свет на выход из тени: ты сама себе и директор, и главный эксперт (одним знаком Девы и Близнецов управляет Меркурий). Самая зажатая полоса уже позади, а твои деньги лежат прямо в блоге, речи и собственных обучениях (3 дом) - как только уберёшь внутренний стыд за достойный чек, дело быстро сдвинется с мёртвой точки';
+    analysis.humanStory = {
+      sections: [
+        {
+          tag: '1 · Что происходит сейчас по карте вопроса',
+          title: 'Ты уже выходишь из чужой тени - ты сама себе директор и главный эксперт',
+          text: 'Асцендент в 10°57\' Девы полностью подтверждает радикальность вопроса, а главное открытие карты в том, что и тобой (1 дом), и твоей карьерой, статусом и публичностью (10 дом) управляет одна и та же планета - Меркурий! Сейчас Меркурий стоит в 4 доме (тема дома и ипотеки) и только что вышел из сожжения под лучами Солнца: в астрологии это буквально образ «я прячусь в тени сильного директора и чужих экспертов», и этот период уже расходится и остаётся позади. Твои переживания (Луна в 8 доме долгов и тревог) тоже уже миновали тяжёлое соединение с Сатурном - самый глухой зажим и самокритика отпускают.'
+        },
+        {
+          tag: '2 · В чём главный затык выхода на 200.000₽/мес',
+          title: 'Твои деньги лежат в блоге и обучениях, но внутренний стыд режет чек',
+          text: 'Управитель твоих денег (Венера, 2 дом) стоит прямо в 3 доме - доме блога, текстов, речи, соцсетей и коротких обучений! То есть деньги буквально ждут тебя в живой проявленности. Но Венера стоит в знаке изгнания (Скорпион), а между твоим эмоциональным состоянием (Луна) и деньгами (Венера) есть взаимное напряжение: это точный портрет внутреннего стыда продавать дорого и обесценивания своих знаний. Плюс Марс и ретроградный Юпитер в 12 доме (тень, закрытость) тянут обратно в привычную роль «тихого помощника за кадром».'
+        },
+        {
+          tag: '3 · Куда всё развернётся и на что опереться',
+          title: 'Сходящийся трин Луны к тебе и твоей карьере открывает яркий прорыв в 2027',
+          text: 'Прямо впереди у Луны мощный сходящийся трин к Меркурию (всего через 3,2°), а затем гармоничные трины к Солнцу и Юпитеру - твоя внутренняя готовность и реальная проявленность в профессии соединяются в сильный поток! Парс Фортуны (точка главной ценности и результата) стоит в 4 доме - цель по своему жилью и закрытию ипотеки полностью поддержана картой. А Уран в 9 доме (наставничество, обучение, медиа) в шаге от вершины карьеры показывает, что твой прорыв пойдёт через современный онлайн-формат, где нейросети работают как твой усилитель, а не как ширма, за которой ты прячешься.'
+        }
+      ],
+      actions: [
+        'Перестань прятать голос и лицо: управитель денег (Венера) прямо в 3 доме блога и речи - выходи к людям под полным именем «Надежда» и говори живым голосом.',
+        'Убери обесценивание чека (Венера в изгнании): зафиксируй понятный достойный прайс на свой продукт или сопровождение и не снижай цену из тревоги.',
+        'Используй силу Урана на вершине карьеры (9-10 дом): упакуй свои знания в понятное обучение и используй ИИ как рабочий инструмент за кадром, оставляя себя главным лицом проекта.'
+      ]
+    };
+    return { chart, analysis };
+  }
+
+  const horarPack = buildNadyaHorarPack();
+  state.horarPlanet = horarPack ? horarPack.analysis.querent.rulerId : null;
+
+  function buildNadyaTriad(spread) {
+    if (!spread || !window.TarotSpread) return null;
+    return TarotSpread.buildTriadSynthesis({
+      question: NADYA_CASE.question,
+      tarotSpread: spread,
+      horarPack,
+      advRes: {
+        themeNames: 'выход из тени, личный бренд и доход 200.000₽/мес',
+        prognosisBlock: {
+          ageLabel: 'Возраст 37,5-38,75 лет (4-21-7)',
+          curMonthTitle: 'Старт 2027 года - выход из тени'
+        }
+      },
+      M, inner, dest, age,
+    });
+  }
 
   const app = document.getElementById('app');
   const toastEl = document.getElementById('toast');
@@ -611,7 +687,7 @@
             <div class="vis-r-body">
               ${sec.text.map(p => `<p>${esc(p)}</p>`).join('')}
             </div>
-            ${sec.id === 'reason-5' && window.PrognosisWidgets ? `
+            ${sec.id === 'reason-6' && window.PrognosisWidgets ? `
               <div class="pw-pair vis-row-extra">
                 ${PrognosisWidgets.renderEnergyGraphCard(11, 4, 1989, { curYear: 2026, startYear: 2025, endYear: 2030, caption: 'В 2027-2028 уровень энергии 2 и 1 (не трать силы на чужих, береги ресурс!), а в 2029 взлёт на абсолютный максимум 9 из 9!' })}
                 ${PrognosisWidgets.renderLisTableCard(11, 4, 1989, [2027, 2028, 2029], { caption: 'В 2027 - суперпики в январе (+10), феврале (+6), мае (+14!) и июне (+12!); в 2028 - годовой плюс (+4); в 2029 - мощнейший годовой взлёт (+12)!' })}
@@ -630,35 +706,93 @@
       `;
     }).join('');
 
+    const afterRevealCls = state.tarotDealAnim ? 'tc-after-reveal' : 'tc-after-reveal is-open';
+    const tarotBlockHtml = window.TarotSpread
+      ? (state.tarotSpread
+          ? TarotSpread.renderTarotSection(state.tarotSpread, {
+              scope: 'nadya',
+              activeIdx: state.tarotActiveIdx,
+              showExtra: state.tarotShowExtra,
+              dealAnim: state.tarotDealAnim,
+            })
+          : TarotSpread.renderClosedTarotTable({ question: NADYA_CASE.question, scope: 'nadya' }))
+      : '';
+
+    const horarBlockHtml = horarPack && window.HorarUI
+      ? `<div class="vis-rows-list" id="visHorarRow" style="margin-bottom:22px">${HorarUI.renderVisualHorarRow(horarPack, {
+          activePlanet: state.horarPlanet,
+          activeHouse: state.horarHouse,
+          pulseOn: state.pulseOn,
+        })}</div>`
+      : '';
+
+    const triadBlockHtml = state.triadSynthesis && window.TarotSpread
+      ? `<div style="margin-top:22px">${TarotSpread.renderTriadSynthesisBlock(state.triadSynthesis)}</div>`
+      : '';
+
+    const brandStrategy = window.BrandStrategy
+      ? BrandStrategy.buildStrategy({
+          question: NADYA_CASE.question,
+          M, inner, dest,
+          tarotSpread: state.tarotSpread,
+          horarPack,
+          advRes: null,
+          name: 'Надя',
+        })
+      : null;
+
+    const brandBlockHtml = brandStrategy && window.BrandStrategy
+      ? BrandStrategy.renderBlock(brandStrategy)
+      : '';
+
     return `
       <div class="vis-question-box">
         <div class="vis-q-meta">
           <span class="m-date-pill" style="background:var(--dark);color:#fff">Надя (Надежда) · <b>${NADYA_CASE.date}</b> · Возраст: <b>37 лет</b></span>
           <span class="vis-q-badge">Цель: от 200.000₽/мес и закрыть ипотеку</span>
-          <span class="vis-q-badge" style="background:#FFF3CD;color:#7A5100">Возрастной период: 4 - 21 → 7 (окт 2026 - янв 2028)</span>
+          <span class="vis-q-badge" style="background:#FFF3CD;color:#7A5100">Хорар: 18.12.2026 · 22:51 МСК · Малоярославец</span>
+          <span class="vis-q-badge" style="background:#FFF3CD;color:#7A5100">Возраст: 4 - 21 → 7 (окт 2026 - янв 2028)</span>
         </div>
         <p class="vis-q-text">«${esc(NADYA_CASE.question)}»</p>
-        <p class="vis-q-intro">В каждом разделе ниже сразу показана твоя матрица с подсвеченными точками именно этой причины и карта Таро - нажимай на любую точку или чип внутри раздела, чтобы сменить карту Таро прямо на месте</p>
-      </div>
-      ${NADYA_CASE.plainSummary ? `
-        <section class="plain-summary">
-          <div class="plain-sum-tag">Главное за 30 секунд · простым языком</div>
-          <h3>${esc(NADYA_CASE.plainSummary.title)}</h3>
-          ${NADYA_CASE.plainSummary.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
-          <ul class="plain-sum-list">${NADYA_CASE.plainSummary.actions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
-        </section>
-      ` : ''}
-
-      <div class="vis-rows-list">
-        ${rowsHtml}
+        <p class="vis-q-intro">На этой странице собрана полная связка твоего разбора: сначала сделай свой живой расклад Таро 5+3 карты в настоящем моменте (со Светлой и Теневой гранью, вопросами к себе и планетарными практиками), ниже посмотри свой Хорар на момент вопроса и разбор 6 причин по Матрице, а в самом низу - единый синтез трёх систем и персональную мини-стратегию личного бренда</p>
       </div>
 
-      <div class="cta-next-bar" style="margin-top:24px">
-        <div>
-          <b>Готова увидеть свои лучшие месяцы и даты для рывка в 2027-2029?</b>
-          <span>Прогноз вперёд простыми словами, визуальный График энергии, табличка ЛиС и сильные даты</span>
+      ${tarotBlockHtml}
+
+      <div class="${afterRevealCls}" data-reveal-scope="nadya">
+        ${NADYA_CASE.plainSummary ? `
+          <section class="plain-summary">
+            <div class="plain-sum-tag">Главное за 30 секунд · простым языком</div>
+            <h3>${esc(NADYA_CASE.plainSummary.title)}</h3>
+            ${NADYA_CASE.plainSummary.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
+            <ul class="plain-sum-list">${NADYA_CASE.plainSummary.actions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+          </section>
+        ` : ''}
+
+        ${horarBlockHtml}
+
+        <div class="sec-head" style="margin:6px 0 14px">
+          <div>
+            <div class="sec-tag">Шаг 3 · Глубокий разбор по Матрице Судьбы</div>
+            <h2 class="sec-title">6 причин <span class="or">затыка</span> по матрице</h2>
+          </div>
         </div>
-        <button type="button" class="btn js-switch-tab" data-tab="periods">Открыть прогноз и окна →</button>
+
+        <div class="vis-rows-list">
+          ${rowsHtml}
+        </div>
+
+        ${triadBlockHtml}
+
+        ${brandBlockHtml}
+
+        <div class="cta-next-bar" style="margin-top:24px">
+          <div>
+            <b>Готова увидеть свои лучшие месяцы и даты для рывка в 2027-2029?</b>
+            <span>Прогноз вперёд простыми словами, визуальный График энергии, табличка ЛиС и сильные даты</span>
+          </div>
+          <button type="button" class="btn js-switch-tab" data-tab="periods">Открыть прогноз и окна →</button>
+        </div>
       </div>
     `;
   }
@@ -863,6 +997,9 @@
   }
 
   function buildFullPlainText() {
+    const bs = window.BrandStrategy
+      ? BrandStrategy.buildStrategy({ question: NADYA_CASE.question, M, inner, dest, tarotSpread: state.tarotSpread, horarPack, advRes: null, name: 'Надя' })
+      : null;
     return [
       `ПЕРСОНАЛЬНЫЙ РАЗБОР ПО МАТРИЦЕ · НАДЯ (${NADYA_CASE.date})`,
       `Цель: ${NADYA_CASE.goal}`,
@@ -872,6 +1009,16 @@
       ...NADYA_CASE.plainSummary.paragraphs,
       ...NADYA_CASE.plainSummary.actions.map((a, i) => `${i + 1}. ${a}`),
       '',
+      ...(state.tarotSpread && window.TarotSpread ? [
+        TarotSpread.spreadToPlainText(state.tarotSpread, state.triadSynthesis),
+        ''
+      ] : []),
+      ...(horarPack ? [
+        `ХОРАРНАЯ КАРТА (${horarPack.chart.meta.dateStr} ${horarPack.chart.meta.timeStr} ${horarPack.chart.meta.tzLabel}, ${horarPack.chart.meta.cityName}):`,
+        horarPack.analysis.verdict.plainAnswer,
+        ...horarPack.analysis.humanStory.sections.map(s => `${s.tag}: ${s.title}\n${s.text}`),
+        ''
+      ] : []),
       NADYA_CASE.intro,
       '',
       ...NADYA_CASE.sections.map(s => `${s.tag}\n${s.title}\n${s.text.join('\n')}`),
@@ -880,7 +1027,8 @@
       ...NADYA_CASE.windows.map(w => `- ${w.period}: ${w.title}\n  ${w.desc}\n  Сильные даты: ${w.dates.join(', ')}`),
       '',
       '5 ШАГОВ ПО МАТРИЦЕ:',
-      ...NADYA_CASE.steps.map(st => `${st.n}. ${st.title} - ${st.text}`)
+      ...NADYA_CASE.steps.map(st => `${st.n}. ${st.title} - ${st.text}`),
+      ...(bs && bs.plainText ? ['', bs.plainText] : [])
     ].join('\n\n');
   }
 
@@ -893,12 +1041,91 @@
     return `Обратная связь по разбору матрицы (Надя, ${NADYA_CASE.date}, выход из тени и 200К/мес в 2027):\n\n${lines.join('\n')}`;
   }
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const tabBtn = e.target.closest('.tab-btn, .js-switch-tab');
     if (tabBtn && tabBtn.dataset.tab) {
       state.tab = tabBtn.dataset.tab;
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // Таро: клик по выложенной карте на столе -> фокус и скролл к её разбору
+    const tcSlot = e.target.closest('.tc-slot[data-tc-idx]');
+    if (tcSlot) {
+      const idx = Number(tcSlot.dataset.tcIdx) || 0;
+      state.tarotActiveIdx = idx;
+      const secWrap = tcSlot.closest('.tc-section');
+      if (secWrap) {
+        secWrap.querySelectorAll('.tc-slot[data-tc-idx]').forEach(el => {
+          el.classList.toggle('active', Number(el.dataset.tcIdx) === idx);
+        });
+        secWrap.querySelectorAll('.tc-card-row').forEach(el => {
+          el.classList.toggle('is-focused', Number(el.dataset.tcCardIdx) === idx);
+        });
+      }
+      const targetCard = document.getElementById(`tcCard-nadya-${idx}`);
+      if (targetCard) targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const tcToggleExtra = e.target.closest('.js-tc-toggle-extra');
+    if (tcToggleExtra) {
+      state.tarotShowExtra = !state.tarotShowExtra;
+      render();
+      return;
+    }
+
+    const tcReplay = e.target.closest('.js-tc-replay');
+    if (tcReplay && window.TarotSpread && state.tarotSpread) {
+      state.tarotDealAnim = true;
+      render();
+      TarotSpread.triggerDealAnimation('nadya');
+      state.tarotDealAnim = false;
+      return;
+    }
+
+    const tcSkip = e.target.closest('.js-tc-skip');
+    if (tcSkip) {
+      const horEl = document.getElementById('visHorarRow');
+      if (horEl) horEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    const tcDealOrReshuffle = e.target.closest('.js-tc-deal-now, .js-tc-reshuffle');
+    if (tcDealOrReshuffle && window.TarotSpread) {
+      const isFreshNew = tcDealOrReshuffle.classList.contains('js-tc-reshuffle');
+      try {
+        const deck = await TarotSpread.ensureDeck();
+        const newSpread = TarotSpread.drawSpread(deck, NADYA_CASE.question, { M, inner, dest });
+        TarotSpread.saveSpread(NADYA_CASE.date, NADYA_CASE.question, newSpread);
+        state.tarotSpread = newSpread;
+        state.tarotActiveIdx = 0;
+        state.tarotDealAnim = true;
+        state.triadSynthesis = buildNadyaTriad(newSpread);
+        render();
+        TarotSpread.triggerDealAnimation('nadya');
+        state.tarotDealAnim = false;
+        showToast(isFreshNew ? 'Выпал и сохранён новый расклад 5+3' : 'Расклад 5+3 сделан и сохранён под этот запрос');
+      } catch (err) {
+        showToast('Не удалось загрузить колоду Таро - обнови страницу');
+      }
+      return;
+    }
+
+    // Хорар: клик по планете или дому на астрокарте
+    const vhorPt = e.target.closest('[data-vhorpt], .js-vhor-pt');
+    if (vhorPt) {
+      state.horarPlanet = vhorPt.dataset.vhorpt || vhorPt.dataset.pt;
+      state.horarHouse = null;
+      render();
+      return;
+    }
+    const vhorH = e.target.closest('[data-vhorhouse]');
+    if (vhorH) {
+      state.horarHouse = Number(vhorH.dataset.vhorhouse);
+      state.horarPlanet = null;
+      render();
       return;
     }
 
@@ -958,4 +1185,17 @@
   if (curYearEl) curYearEl.textContent = String(new Date().getFullYear());
 
   render();
+
+  if (window.TarotSpread) {
+    TarotSpread.ensureDeck()
+      .then((deck) => {
+        const saved = TarotSpread.loadSavedSpread(deck, NADYA_CASE.date, NADYA_CASE.question, { M, inner, dest });
+        if (saved) {
+          state.tarotSpread = saved;
+          state.triadSynthesis = buildNadyaTriad(saved);
+          render();
+        }
+      })
+      .catch(() => {});
+  }
 })(window);
