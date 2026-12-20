@@ -16,7 +16,7 @@
   async function ensureDeck() {
     if (cachedDeck) return cachedDeck;
     if (!deckLoadingPromise) {
-      deckLoadingPromise = fetch('data/tarot_deck.json?v=20261219tarot1')
+      deckLoadingPromise = fetch('data/tarot_deck.json?v=20261220tarot2')
         .then(r => {
           if (!r.ok) throw new Error('Не удалось загрузить колоду Таро');
           return r.json();
@@ -442,6 +442,10 @@
 
   function buildCardActionGuidance(slot, theme) {
     const c = slot.card;
+    if (c.adviceUp || c.adviceRev) {
+      const cardAdv = slot.reversed ? (c.adviceRev || c.adviceUp) : (c.adviceUp || c.adviceRev);
+      if (cardAdv) return cardAdv;
+    }
     if (MAJOR_ADVICE[c.id]) {
       return slot.reversed ? MAJOR_ADVICE[c.id].rev : MAJOR_ADVICE[c.id].up;
     }
@@ -681,6 +685,13 @@
     function buildSlot(card, isRev, pos, idx) {
       const reading = pickCardReading(card, isRev, theme.sphere);
       const matrixHits = findMatrixResonance(card.matrixArc, M, inner, dest);
+      const remediesMap = (deck && deck.planetaryRemedies) || {};
+      const planetInfo = card.planetNum ? (remediesMap[String(card.planetNum)] || null) : null;
+      const extraPlanets = Array.isArray(card.extraPlanetNums)
+        ? card.extraPlanetNums.map(n => remediesMap[String(n)]).filter(Boolean)
+        : [];
+      const customMap = options.customCardReadings || null;
+      const customReading = customMap ? (customMap[idx] || customMap[String(idx)] || customMap[card.id] || null) : null;
       const slotObj = {
         index: idx,
         position: pos,
@@ -689,10 +700,19 @@
         orientationLabel: isRev ? 'Перевёрнутая' : 'Прямая',
         reading,
         matrixHits,
+        lightSeer: card.lightSeer || '',
+        shadowSeer: card.shadowSeer || '',
+        reflectionQuestion: card.reflectionQuestion || '',
+        planetInfo,
+        extraPlanets,
+        planetLabel: card.planetLabel || (planetInfo ? planetInfo.name : ''),
+        customReading,
       };
-      slotObj.actionGuidance = isAvoidPosition(pos)
-        ? buildCardWarningAvoid(slotObj)
-        : buildCardActionGuidance(slotObj, theme);
+      slotObj.actionGuidance = (customReading && customReading.actionStep)
+        ? customReading.actionStep
+        : (isAvoidPosition(pos)
+          ? buildCardWarningAvoid(slotObj)
+          : buildCardActionGuidance(slotObj, theme));
       slotObj.isAvoidPos = isAvoidPosition(pos);
       return slotObj;
     }
@@ -726,6 +746,19 @@
     const showMaterialization = ['money', 'career', 'general', 'choice'].includes(theme.id);
     const showManaraNote = theme.id === 'love';
 
+    // Собираем уникальные планеты Старших арканов расклада для сводной планетарной настройки
+    const planetSeen = new Set();
+    const planetaryPlan = [];
+    for (const s of allCards) {
+      if (s.planetInfo && !planetSeen.has(s.planetInfo.num)) {
+        planetSeen.add(s.planetInfo.num);
+        planetaryPlan.push({
+          planet: s.planetInfo,
+          cards: allCards.filter(x => x.planetInfo && x.planetInfo.num === s.planetInfo.num).map(x => x.card.name),
+        });
+      }
+    }
+
     const spreadObj = {
       seed: options.seed || 0,
       savedAt: options.savedAt || formatNowRu(),
@@ -734,6 +767,7 @@
       mainCards,
       extraCards,
       allCards,
+      planetaryPlan,
       stats: {
         majorCount,
         reversedCount,
@@ -752,9 +786,23 @@
       manaraExcerpt: deck.manaraExcerpt || null,
     };
 
-    spreadObj.verdict = buildTarotVerdict(spreadObj);
+    spreadObj.verdict = options.customVerdict
+      ? { ...buildTarotVerdict(spreadObj), ...options.customVerdict }
+      : buildTarotVerdict(spreadObj);
     spreadObj.tarotPlainSummary = spreadObj.verdict.directAnswer;
     return spreadObj;
+  }
+
+  function buildPresetSpread(deck, question, presetCards, savedAt, opts) {
+    if (!deck || !deck.cards || !Array.isArray(presetCards) || presetCards.length < 8) return null;
+    const byId = new Map(deck.cards.map(c => [c.id, c]));
+    const pairs = [];
+    for (const item of presetCards.slice(0, 8)) {
+      const card = byId.get(item.id);
+      if (!card) return null;
+      pairs.push({ card, reversed: Boolean(item.reversed) });
+    }
+    return assembleSpread(deck, question, pairs, { ...(opts || {}), savedAt: savedAt || '' });
   }
 
   function loadSavedSpread(deck, dateStr, question, opts) {
@@ -812,11 +860,42 @@
     return assembleSpread(deck, question, pairs, { ...options, seed, savedAt: formatNowRu() });
   }
 
+  // Конкретный смысл пересечения Старшего аркана Таро с точкой в Матрице (без шаблонной воды)
+  const MAJOR_MATRIX_LINK = {
+    1:  'твоя личная воля и запуск идей - ситуация сдвинется, как только переведёшь замысел в конкретное действие',
+    2:  'твоя интуиция и скрытое знание - решение придёт не через суету, а когда соберёшь полную картину и доверишься внутреннему чутью',
+    3:  'твоя природа изобилия и созидания - деньги и результат растут из комфорта и заботы о себе, а не из жёсткой пахоты',
+    4:  'твоя опора на структуру и правила - хаос сейчас главный враг, нужна твёрдая понятная система',
+    5:  'твоя сила наставника и стандарта - перестань бесконечно допиливать и переделывать, опирайся на уже работающий метод',
+    6:  'тема честного выбора по любви - пока делаешь что-то ради одобрения или сидишь на двух стульях, поток сам себя режет',
+    7:  'энергия прорыва и движения - важно не буксовать в сомнениях, но и не гнать на износ без маршрута',
+    8:  'закон баланса и честных цифр - наведи порядок в расчётах, договорённостях и балансе «отдаю - получаю»',
+    9:  'глубина и собственная мудрость - не собирай чужой шум, ответ найдётся в спокойном фокусе на своей экспертизе',
+    10: 'энергия потока и удачи - при перенапряжении колесо стопорится, а в лёгкой отлаженной системе приходит быстрый скачок',
+    11: 'огромный потенциал и мягкая сила - не дави силой и не работай на жилах, управляй процессом спокойно и без надрыва',
+    12: 'пересмотр привычного взгляда - пора выйти из роли «всем помочь в ущерб себе» и развернуть стратегию под новым углом',
+    13: 'глубокая трансформация - цепляние за отживший формат тормозит рост, смелое закрытие старого сразу освободит ресурс',
+    14: 'ритм меры и гармонии - крайности «всё или ничего» сейчас вредят, результат даст ровный спокойный темп',
+    15: 'масштаб, харизма и проверка привязками - не держись за страх потери и чужие условия, управляй амбициями свободно',
+    16: 'дар ломать хрупкие рамки и строить своё - твоя сила в том, чтобы не зависеть от чужих конструкций, а выстроить собственный фундамент',
+    17: 'проявленность и узнаваемость - перестань прятать масштаб и сомневаться в своей уникальности, выходи на видную позицию',
+    18: 'работа с подсознанием и страхами - тревожные сценарии в голове сейчас мешают сильнее внешних обстоятельств, нужна опора на факты',
+    19: 'сияние, щедрость и масштаб - выходи в открытость и признай свои результаты вместо самокритики',
+    20: 'зов нового этапа и масштабной миссии - ты переросла прежний формат, пора выходить на более крупный уровень',
+    21: 'выход за тесные границы - доход и масштаб режутся там, где ты зажата в одну площадку или узкие рамки',
+    22: 'свобода и смелый новый цикл - лёгкость в старте и отказ от груза старых ограничений откроют неожиданный путь',
+  };
+
+  function shortHorarTiming(timingObj) {
+    if (!timingObj || !timingObj.text) return '';
+    const m = timingObj.text.match(/чаще всего это\s+([^.]+)/i);
+    if (m) return `ориентир окна перемен - ${m[1].trim()}`;
+    return timingObj.text.replace(/Ориентир по градусам[^:]*:\s*[^.]+\.\s*/i, '').trim();
+  }
+
   /**
-   * Строит единый синтез в связке: Таро + Хорар + Матрица
-   * Возвращает:
-   * - plainSummary (верхний блок простыми словами без кучи цифр и терминов)
-   * - triadBlocks (подробное объяснение «в кипе», как 3 метода дополняют друг друга)
+   * Строит чистый, безводный синтез в связке: Таро + Хорар + Матрица
+   * Без повторения сырых определений карт и без копипасты списков из других блоков.
    */
   function buildTriadSynthesis({ question, tarotSpread, horarPack, advRes, M, inner, dest, age }) {
     const hasTarot = Boolean(tarotSpread && tarotSpread.mainCards && tarotSpread.mainCards.length);
@@ -828,97 +907,127 @@
     if (hasHorar) layers.push('Хорар');
     if (hasMatrix) layers.push('Матрица');
 
-    // Согласованность прогноза
     const tarotPositive = hasTarot && !tarotSpread.cOutcome.reversed && tarotSpread.stats.reversedCount <= 2;
     const horarCode = hasHorar ? horarPack.analysis.verdict.code : null;
     const horarPositive = horarCode === 'yes' || horarCode === 'yes_delay';
     const horarCaution = horarCode === 'no' || horarCode === 'stay' || horarCode === 'wait';
 
-    let convergenceTitle = 'Как складываются все три метода вместе';
+    let convergenceTitle = 'Как три системы дополняют друг друга';
     let convergenceText = '';
     if (hasTarot && hasHorar && hasMatrix) {
+      const hTitle = horarPack.analysis.verdict.title;
+      const tOut = tarotSpread.cOutcome.card.name;
       if (tarotPositive && horarPositive) {
-        convergenceTitle = 'Все три слоя подтверждают зелёный свет и реальное окно возможностей';
-        convergenceText = 'Таро показывает открытый вектор развития, хорарная карта подтверждает движение событий к результату, а матрица подсказывает, через какую именно твою природную силу путь пройдёт быстрее и без выгорания.';
+        convergenceTitle = 'Все три системы сходятся: окно открыто, можно двигаться вперёд';
+        convergenceText = `Хорар даёт подтверждение («${hTitle}»), Таро выводит ситуацию к карте «${tOut}», а Матрица показывает, через какую именно опору пройти этот шаг без выгорания.`;
       } else if (!tarotPositive && horarCaution) {
-        convergenceTitle = 'Все три системы советуют не давить силой и сначала убрать перекос';
-        convergenceText = 'И карты Таро, и хорар на момент вопроса предупреждают о задержке или внутреннем сопротивлении. Матрица объясняет корень этой паузы - сейчас важно сначала выровнять состояние и стратегию, а не продавливать ситуацию на нервах.';
+        convergenceTitle = 'Все три системы просят сначала убрать перекос, а не давить силой';
+        convergenceText = `Хорар предупреждает о паузе или сопротивлении («${hTitle}»), Таро подсвечивает внутренний тормоз через «${tarotSpread.cBlock.card.name}», а Матрица объясняет, какая привычная стратегия запускает откат.`;
       } else {
-        convergenceTitle = 'Потенциал открыт, но результат зависит от одного точного разворота';
-        convergenceText = 'Таро подсвечивает живой сценарий и скрытые мотивы, хорар задаёт реальный темп и внешние условия момента, а матрица показывает твои глубинные опоры и ритм года - вместе они дают полную карту, где ускориться, а где подстелить соломку.';
+        convergenceTitle = 'Шанс есть, но исход решает один точный разворот';
+        convergenceText = `Хорар оценивает момент как «${hTitle}», Таро показывает опору на «${tOut}» при снятии затыка «${tarotSpread.cBlock.card.name}», а Матрица задаёт правильный ритм, чтобы не сорваться в суету.`;
       }
     } else if (hasTarot && hasMatrix) {
-      convergenceTitle = 'Таро + Матрица: срез момента и твоя глубинная природа';
-      convergenceText = 'Расклад Таро показывает, что происходит прямо сейчас и какой шаг сработает быстрее всего, а Матрица судьбы объясняет, почему эта ситуация пришла именно к тебе и как решить её в плюсе.';
+      convergenceTitle = 'Срез момента по Таро + глубинный сценарий Матрицы';
+      convergenceText = `Таро выводит фокус на карту «${tarotSpread.cOutcome.card.name}» (при снятии затыка «${tarotSpread.cBlock.card.name}»), а Матрица подсказывает, как пройти это в плюсе своей природы.`;
     }
 
-    // Резонанс Старших арканов Таро с Матрицей
+    // 1. Конкретные пересечения Таро × Матрица (без шаблонной фразы!)
     const resLines = [];
     if (hasTarot && tarotSpread.matrixResonances.length) {
       for (const s of tarotSpread.matrixResonances) {
-        resLines.push(`Карта «${s.card.name}» (${s.position.label}) напрямую совпадает с твоей Матрицей: ${s.matrixHits.join(', ')} - это главный узел, через который ситуация сейчас просит твоё внимание.`);
+        const meaning = MAJOR_MATRIX_LINK[s.card.matrixArc] || 'ключевая энергия твоего характера включилась прямо в этом вопросе';
+        resLines.push(`«${s.card.name}» (${s.position.label}) × твоя Матрица (${s.matrixHits.join(', ')}): ${meaning}.`);
       }
     } else if (hasTarot && hasMatrix) {
-      resLines.push(`В раскладе выпало ${tarotSpread.stats.majorCount} Старших арканов - карты подсвечивают внешний сюжет момента, а твоя личная точка опоры в матрице остаётся в центре комфорта и ресурса.`);
+      const centerLink = MAJOR_MATRIX_LINK[M.e] || 'опора на свой центр комфорта';
+      resLines.push(`Прямых повторов Старших арканов нет - значит, ситуация больше про текущие обстоятельства, а твоя главная опора в матрице остаётся в центре (аркан ${M.e}: ${centerLink}).`);
     }
 
-    // Слой времени (Хорар + Матрица + Таро)
+    // 2. Сводный темп и окно времени (коротко, без копипасты текста карты и без градусов!)
     const timingParts = [];
-    if (hasHorar && horarPack.analysis.timing) {
-      timingParts.push(`Хорар по срокам: ${horarPack.analysis.timing.text}`);
-    }
-    if (hasHorar && horarPack.chart.moonCourse) {
-      timingParts.push(`Темп событий по Луне в хораре: ${horarPack.chart.moonCourse.vocLabel}.`);
+    if (hasHorar) {
+      const shortT = shortHorarTiming(horarPack.analysis.timing);
+      const vocNote = horarPack.chart.moonCourse && horarPack.chart.moonCourse.isVoc
+        ? 'сейчас по Луне без курса резких перемен не будет - лучше докрутить подготовку'
+        : 'события в движении, ситуация не стоит на месте';
+      timingParts.push(`Хорар: ${shortT ? `${shortT}; ` : ''}${vocNote}.`);
     }
     if (hasMatrix && advRes.prognosisBlock) {
-      timingParts.push(`Фон года и текущего периода по матрице (${advRes.prognosisBlock.ageLabel}, ${advRes.prognosisBlock.curMonthTitle}): держи темп в согласии со своим циклом, не ломая себя через крайности.`);
+      timingParts.push(`Цикл Матрицы (${advRes.prognosisBlock.ageLabel}, ${advRes.prognosisBlock.curMonthTitle}): действуй в такт текущему периоду, не форсируя процессы через истощение.`);
     }
     if (hasTarot) {
-      timingParts.push(`По итогу Таро («${tarotSpread.cOutcome.card.name}», ${tarotSpread.cOutcome.orientationLabel.toLowerCase()}): ${fullCleanText(tarotSpread.cOutcome.reading.sphereText || tarotSpread.cOutcome.reading.general)}`);
+      const outDir = tarotSpread.cOutcome.reversed
+        ? `итоговая карта «${tarotSpread.cOutcome.card.name}» перевёрнута - возможна задержка, пока не закроешь главный затык`
+        : `итоговая карта «${tarotSpread.cOutcome.card.name}» прямая - при верных шагах ситуация выходит в конструктивный результат`;
+      timingParts.push(`Вектор Таро: ${outDir}.`);
     }
 
-    // Верхний блок простыми словами (БЕЗ кучи цифр, кодов точек и астро-терминов!)
-    const plainParagraphs = [];
-    if (hasTarot) {
-      plainParagraphs.push(`Что говорят карты Таро: ${tarotSpread.verdict ? tarotSpread.verdict.directAnswer : tarotSpread.tarotPlainSummary}`);
+    // 3. Единый план на стыке всех трёх систем (3 уникальных вывода БЕЗ повтора верхних списков и БЕЗ воды!)
+    const synthActions = [];
+    if (hasTarot && hasMatrix) {
+      const centerArc = M.e;
+      const centerMeaning = MAJOR_MATRIX_LINK[centerArc] || 'опора на свой центр комфорта';
+      synthActions.push(`Стык Таро и Матрицы: соедини главное действие расклада («${tarotSpread.cAdvice.card.name}») со своим центром матрицы (${centerArc} аркан - ${centerMeaning}).`);
     }
     if (hasHorar) {
-      plainParagraphs.push(`Что показывает хорар на момент вопроса: ${horarPack.analysis.verdict.plainAnswer}${horarPack.analysis.timing ? ' ' + horarPack.analysis.timing.text : ''}`);
+      const pro = horarPack.analysis.pros && horarPack.analysis.pros[0];
+      const con = horarPack.analysis.cons && horarPack.analysis.cons[0];
+      if (pro && con) {
+        synthActions.push(`Реальный фон момента (Хорар): опирайся на плюс карты (${pro.toLowerCase()}), но учти ограничение (${con.toLowerCase()}).`);
+      } else if (pro) {
+        synthActions.push(`Реальный фон момента (Хорар): в твою пользу сейчас работает - ${pro.toLowerCase()}.`);
+      } else if (con) {
+        synthActions.push(`Ограничение момента (Хорар): не игнорируй сигнал карты - ${con.toLowerCase()}.`);
+      }
     }
-    if (hasMatrix) {
-      plainParagraphs.push(`Что добавляет твоя матрица: вопрос касается сферы «${advRes.themeNames.toLowerCase()}». Главная причина напряжения - не в отсутствии способностей, а в попытке продавливать результат старым способом. Когда ты опираешься на свою естественную силу и спокойную систему, нужные события и люди складываются гораздо легче.`);
+    if (hasTarot) {
+      const cAvoid = tarotSpread.extraCards && tarotSpread.extraCards[1];
+      if (cAvoid && cAvoid.isAvoidPos) {
+        synthActions.push(`Чего точно не делать на этом этапе: ${cAvoid.actionGuidance}`);
+      } else {
+        synthActions.push(`Фокус на закрепление результата: ${tarotSpread.cAdvice.actionGuidance}`);
+      }
     }
 
-    const plainActions = [];
-    if (hasTarot && tarotSpread.verdict && tarotSpread.verdict.exitSteps.length >= 2) {
-      plainActions.push(`Как выйти из ситуации по Таро: ${tarotSpread.verdict.exitSteps[0].text}`);
-      plainActions.push(`Главный шаг сейчас: ${tarotSpread.verdict.exitSteps[1].text}`);
-    } else if (hasTarot) {
-      plainActions.push(`Совет расклада Таро: ${tarotSpread.cAdvice.actionGuidance}`);
+    // Верхний блок «Общий итог простыми словами» - короткий, без копипасты длинного списка из блока Таро!
+    const plainParagraphs = [];
+    if (hasTarot) {
+      plainParagraphs.push(`По Таро: ${tarotSpread.verdict ? tarotSpread.verdict.situationLead : ''} Главный шаг сейчас - ${tarotSpread.cAdvice.actionGuidance}`);
     }
-    if (hasHorar && horarPack.analysis.pros && horarPack.analysis.pros.length) {
-      plainActions.push('Опора момента по хорару: используй то, что уже складывается в твою пользу, и не торопи события там, где им нужно дозреть.');
+    if (hasHorar) {
+      const st = shortHorarTiming(horarPack.analysis.timing);
+      plainParagraphs.push(`По хорару на момент вопроса: ${horarPack.analysis.verdict.plainAnswer}${st ? ` (${st}).` : ''}`);
+    }
+    if (hasMatrix) {
+      plainParagraphs.push(`По матрице: ситуация касается темы «${advRes.themeNames.toLowerCase()}» - результат приходит быстрее, когда ты опираешься на свою природную стратегию, а не на надрыв.`);
+    }
+
+    const topFocusActions = [];
+    if (hasTarot && tarotSpread.verdict && tarotSpread.verdict.exitSteps[0]) {
+      topFocusActions.push(tarotSpread.verdict.exitSteps[0].text);
     }
     if (hasTarot && tarotSpread.verdict && tarotSpread.verdict.exitSteps[3]) {
-      plainActions.push(`Как закрепить результат: ${tarotSpread.verdict.exitSteps[3].text}`);
+      topFocusActions.push(tarotSpread.verdict.exitSteps[3].text);
     }
-    if (plainActions.length < 4) {
-      plainActions.push('Держи фокус на одном главном направлении и береги внутренний ресурс: все три системы сходятся в том, что спокойный системный шаг сейчас сильнее суеты.');
+    if (hasHorar && horarPack.analysis.timing) {
+      const st = shortHorarTiming(horarPack.analysis.timing);
+      if (st) topFocusActions.push(`Учитывай темп хорара: ${st}.`);
     }
 
     return {
       title: `Общий итог простыми словами: ${layers.join(' + ')}`,
       layers,
       plainSummary: {
-        title: `Общий итог простыми словами: ${layers.join(' + ')} (без кучи цифр и терминов)`,
+        title: `Общий итог простыми словами: ${layers.join(' + ')}`,
         paragraphs: plainParagraphs,
-        actions: plainActions.slice(0, 4),
+        actions: topFocusActions.slice(0, 3),
       },
       convergenceTitle,
       convergenceText,
       resLines,
       timingParts,
-      actions: plainActions.slice(0, 4),
+      actions: synthActions.slice(0, 3),
     };
   }
 
@@ -982,6 +1091,11 @@
     if (r.allSpheres.love && r.sphereLabel !== 'Отношения') extraSpheres.push(['Отношения', r.allSpheres.love]);
     if (r.allSpheres.health && r.sphereLabel !== 'Здоровье и ресурс') extraSpheres.push(['Здоровье', r.allSpheres.health]);
 
+    const hasDual = Boolean(slot.lightSeer && slot.shadowSeer);
+    const cust = slot.customReading || null;
+    const pInfo = slot.planetInfo || null;
+    const extraPNames = (slot.extraPlanets || []).map(p => p.name);
+
     return `
       <article class="tc-inspector tc-card-row ${isActive ? 'is-focused' : ''}" id="tcCard-${esc(scope)}-${slot.index}" data-tc-card-idx="${slot.index}">
         <div class="tc-insp-art ${slot.reversed ? 'is-rev' : ''}">
@@ -992,6 +1106,7 @@
             <span class="tc-insp-pos">Позиция ${slot.position.n} · ${esc(slot.position.label)}</span>
             <span class="tc-insp-ori ${slot.reversed ? 'rev' : 'up'}">${esc(slot.orientationLabel)}</span>
             <span class="tc-insp-suit">${esc(slot.card.suitRu)}</span>
+            ${pInfo ? `<span class="tc-insp-planet">☉ ${esc(slot.planetLabel || pInfo.name)}</span>` : ''}
           </div>
           <h4>${esc(slot.card.name)}</h4>
           <p class="tc-insp-hint">${esc(slot.position.hint)}</p>
@@ -1000,20 +1115,54 @@
               <b>✦ Прямой резонанс с твоей Матрицей (${slot.card.matrixArc} аркан):</b> ${esc(slot.matrixHits.join(' · '))}
             </div>
           ` : ''}
+          ${cust && cust.personalAnswer ? `
+            <div class="tc-insp-personal">
+              <div class="tc-insp-lbl">Подробный разбор именно по твоему вопросу</div>
+              <p>${esc(cust.personalAnswer)}</p>
+              ${cust.whyHere ? `<p class="tc-insp-subp"><b>Почему выпала именно сюда:</b> ${esc(cust.whyHere)}</p>` : ''}
+            </div>
+          ` : ''}
           ${r.sphereText ? `
             <div class="tc-insp-sphere">
-              <div class="tc-insp-lbl">По твоему запросу (${esc(r.sphereLabel)})</div>
+              <div class="tc-insp-lbl">По сфере запроса (${esc(r.sphereLabel)})</div>
               <p>${esc(fullCleanText(r.sphereText))}</p>
             </div>
           ` : ''}
+          ${hasDual ? `
+            <div class="tc-dual-grid">
+              <div class="tc-dual-box light ${!slot.reversed ? 'is-active' : ''}">
+                <div class="tc-dual-head">☀ Светлая грань ${!slot.reversed ? '<span>· сейчас активна</span>' : '<span>· куда вывести</span>'}</div>
+                <p>${esc(slot.lightSeer)}</p>
+              </div>
+              <div class="tc-dual-box shadow ${slot.reversed ? 'is-active' : ''}">
+                <div class="tc-dual-head">☾ Теневая грань ${slot.reversed ? '<span>· сейчас активна</span>' : '<span>· чего остерегаться</span>'}</div>
+                <p>${esc(slot.shadowSeer)}</p>
+              </div>
+            </div>
+          ` : ''}
           <div class="tc-insp-general">
-            <div class="tc-insp-lbl">Значение карты из колоды «Магическое таро»</div>
+            <div class="tc-insp-lbl">Классическое значение колоды «Магическое таро»</div>
             <p>${esc(r.general).replace(/\n/g, '<br>')}</p>
           </div>
           <div class="tc-insp-advice">
-            <div class="tc-insp-lbl">${slot.isAvoidPos ? 'Ловушка этой позиции - чего избегать' : 'Что это значит для выхода и действий'}</div>
+            <div class="tc-insp-lbl">${slot.isAvoidPos ? 'Ловушка этой позиции - чего точно избегать' : 'Конкретный шаг и выход по этой карте'}</div>
             <p>${esc(slot.actionGuidance)}</p>
           </div>
+          ${slot.reflectionQuestion ? `
+            <div class="tc-insp-question">
+              <div class="tc-insp-lbl">Вопрос карты к тебе (что вынести из этого знака)</div>
+              <p>${esc(slot.reflectionQuestion)}</p>
+            </div>
+          ` : ''}
+          ${pInfo ? `
+            <div class="tc-insp-planet-box">
+              <div class="tc-insp-lbl">Планетарная настройка аркана · ${esc(pInfo.name)}${extraPNames.length ? ` (+ ${esc(extraPNames.join(', '))})` : ''} · День: ${esc(pInfo.day)}</div>
+              <p class="tc-planet-meta"><b>Цвета и камень:</b> ${esc(pInfo.colors)} · ${esc(pInfo.stone)}. ${esc(pInfo.essence)}.</p>
+              <ul class="tc-planet-list">
+                ${pInfo.practices.slice(0, 3).map(pr => `<li>${esc(pr)}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
           ${extraSpheres.length ? `
             <details class="tc-insp-more">
               <summary>Посмотреть остальные сферы этой карты</summary>
@@ -1183,6 +1332,19 @@
             <p class="tc-sum-suit">${esc(spread.stats.dominantSuitText)}</p>
             ${spread.verdict.resonanceNote ? `<p class="tc-sum-res">${esc(spread.verdict.resonanceNote)}</p>` : ''}
           </div>
+          ${spread.planetaryPlan && spread.planetaryPlan.length ? `
+            <div class="tc-ans-block tc-ans-planets">
+              <div class="tc-ans-lbl">5 · Планетарная настройка и мягкие практики под этот расклад</div>
+              <div class="tc-planets-strip">
+                ${spread.planetaryPlan.map(item => `
+                  <div class="tc-pl-chip">
+                    <div class="tc-pl-head"><b>☉ ${esc(item.planet.name)}</b> <span>(${esc(item.cards.join(', '))}) · ${esc(item.planet.day)}</span></div>
+                    <div class="tc-pl-txt">${esc(item.planet.practices[0])}. ${esc(item.planet.practices[1])}.</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
 
         <div class="tc-cards-reading-list">
@@ -1226,7 +1388,7 @@
         </div>
 
         <div class="triad-actions">
-          <div class="triad-kicker">3 · Что делать дальше (единый план из всех систем)</div>
+          <div class="triad-kicker">3 · Главные решения на стыке трёх систем</div>
           <ol class="triad-ol">
             ${synthesis.actions.map(a => `<li>${esc(a)}</li>`).join('')}
           </ol>
@@ -1250,10 +1412,10 @@
       ] : []),
       '',
       'Основные 5 карт:',
-      ...spread.mainCards.map(s => `${s.position.n}. ${s.position.label} - ${s.card.name} (${s.orientationLabel}): ${fullCleanText(s.reading.sphereText || s.reading.general)} Совет: ${s.actionGuidance}`),
+      ...spread.mainCards.map(s => `${s.position.n}. ${s.position.label} - ${s.card.name} (${s.orientationLabel}): ${s.customReading && s.customReading.personalAnswer ? s.customReading.personalAnswer : fullCleanText(s.reading.sphereText || s.reading.general)} Совет: ${s.actionGuidance}${s.reflectionQuestion ? ` Вопрос к себе: ${s.reflectionQuestion}` : ''}`),
       '',
       'Дополнительные 3 карты:',
-      ...spread.extraCards.map(s => `${s.position.n}. ${s.position.label} - ${s.card.name} (${s.orientationLabel}): ${fullCleanText(s.reading.sphereText || s.reading.general)} Совет: ${s.actionGuidance}`),
+      ...spread.extraCards.map(s => `${s.position.n}. ${s.position.label} - ${s.card.name} (${s.orientationLabel}): ${s.customReading && s.customReading.personalAnswer ? s.customReading.personalAnswer : fullCleanText(s.reading.sphereText || s.reading.general)} Совет: ${s.actionGuidance}${s.reflectionQuestion ? ` Вопрос к себе: ${s.reflectionQuestion}` : ''}`),
     ];
     if (synthesis) {
       lines.push('', 'ЕДИНЫЙ СИНТЕЗ (ТАРО + ХОРАР + МАТРИЦА):', synthesis.convergenceTitle, synthesis.convergenceText, ...synthesis.resLines, ...synthesis.timingParts);
@@ -1291,6 +1453,7 @@
     setDeckForTest,
     detectTarotTheme,
     drawSpread,
+    buildPresetSpread,
     saveSpread,
     loadSavedSpread,
     clearSavedSpread,

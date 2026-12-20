@@ -936,3 +936,447 @@
     transform: rotateY(180deg) !important;
   }
 }
+
+/* Шаг 5: Персональная мини-стратегия личного бренда + переход в клуб */
+.bs-sec {
+  margin-top: 24px;
+  background: var(--white, #FFFFFF);
+  border: 1.5px solid rgba(255, 186, 31, 0.72);
+  border-radius: 22px;
+  padding: 24px 24px 26px;
+  box-shadow: 0 12px 30px rgba(31, 28, 26, 0.06);
+  color: var(--ink, #222222);
+}
+
+.bs-sec-switch {
+  background: var(--milk, #FFFAF4);
+  border-color: rgba(34, 34, 34, 0.16);
+}
+
+.bs-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--orange, #D63A21);
+  margin-bottom: 8px;
+}
+
+.bs-tag::before {
+  content: "";
+  width: 18px;
+  height: 3px;
+  background: var(--orange, #D63A21);
+  border-radius: 2px;
+}
+
+.bs-title {
+  font-family: var(--head, inherit);
+  font-weight: 900;
+  font-size: clamp(21px, 2.6vw, 27px);
+  line-height: 1.15;
+  color: var(--ink, #222222);
+  margin: 0 0 10px;
+}
+
+.bs-lead {
+  font-size: 15px;
+  line-height: 1.62;
+  color: #36302C;
+  margin: 0 0 14px;
+}
+
+.bs-subhead {
+  font-family: var(--head, inherit);
+  font-weight: 900;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--ink, #222222);
+  margin: 18px 0 10px;
+}
+
+.bs-points-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bs-pt-card {
+  background: var(--milk, #FFFAF4);
+  border: 1.5px solid rgba(34, 34, 34, 0.1);
+  border-radius: 15px;
+  padding: 13px 14px;
+}
+
+.bs-pt-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+
+.bs-pt-code {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 900;
+  background: #FFBA1F;
+  color: #1F1C1A;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.bs-pt-top b {
+  font-size: 14px;
+  color: var(--ink, #222222);
+}
+
+.bs-pt-role {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--orange, #D63A21);
+  margin-bottom: 5px;
+  line-height: 1.35;
+}
+
+.bs-pt-txt {
+  font-size: 13.5px;
+  line-height: 1.52;
+  color: #3A3430;
+  margin: 0;
+}
+
+.bs-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bs-step-card {
+  background: var(--milk, #FFFAF4);
+  border: 1.5px solid rgba(34, 34, 34, 0.1);
+  border-radius: 15px;
+  padding: 14px 15px;
+}
+
+.bs-step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.bs-step-num {
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #1F1C1A;
+  color: #FFBA1F;
+  font-family: var(--head, inherit);
+  font-weight: 900;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bs-step-head b {
+  font-size: 14.5px;
+  line-height: 1.32;
+  color: var(--ink, #222222);
+}
+
+.bs-step-card p {
+  font-size: 13.8px;
+  line-height: 1.55;
+  color: #3A3430;
+  margin: 0;
+}
+
+.bs-club-box {
+  margin-top: 20px;
+  background: #1F1C1A;
+  color: #FFFFFF;
+  border: 1.5px solid #FFBA1F;
+  border-radius: 18px;
+  padding: 20px 22px;
+}
+
+.bs-club-kicker {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #FFBA1F;
+  margin-bottom: 8px;
+}
+
+.bs-club-lead {
+  font-size: 15px;
+  line-height: 1.58;
+  color: #F4EFE6;
+  margin: 0 0 12px;
+}
+
+.bs-club-list {
+  margin: 0 0 16px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #EBE4DA;
+}
+
+.bs-club-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.bs-club-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  background: #FFBA1F;
+  color: #1F1C1A;
+  font-family: var(--head, inherit);
+  font-weight: 900;
+  font-size: 15.5px;
+  padding: 13px 22px;
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(255, 186, 31, 0.34);
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bs-club-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow: 0 12px 26px rgba(255, 186, 31, 0.48);
+  color: #1F1C1A;
+}
+
+.bs-club-meta {
+  font-size: 12.5px;
+  color: #D2C9BE;
+}
+
+.bs-soft-footer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(34, 34, 34, 0.12);
+}
+
+.bs-soft-footer p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #554D48;
+  margin: 0 0 8px;
+}
+
+.bs-soft-link {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--orange, #D63A21);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .bs-points-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .bs-sec {
+    padding: 18px 15px 20px;
+  }
+  .bs-points-grid,
+  .bs-steps-grid {
+    grid-template-columns: 1fr;
+  }
+  .bs-club-box {
+    padding: 16px 15px;
+  }
+  .bs-club-btn {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+
+/* =========================================================================
+   УСИЛЕННЫЕ КАРТОЧКИ ТАРО (20.12.2026): СВЕТ И ТЕНЬ, ВОПРОС, ПЛАНЕТЫ
+   ========================================================================= */
+.tc-insp-planet {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.tc-insp-personal {
+  background: linear-gradient(135deg, #FFFDF5 0%, #FFF5E4 100%);
+  border: 1.5px solid #FFBA1F;
+  border-radius: 13px;
+  padding: 12px 14px;
+  margin-bottom: 11px;
+}
+.tc-insp-personal p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.58;
+  color: var(--ink, #1F1C1A);
+}
+.tc-insp-personal .tc-insp-subp {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(214, 58, 33, 0.28);
+  font-size: 14px;
+  color: #3C3530;
+}
+
+.tc-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 0 11px;
+}
+.tc-dual-box {
+  border-radius: 12px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line, #E7DFD3);
+  background: #FFFFFF;
+}
+.tc-dual-box.light {
+  background: #FFFDF7;
+  border-color: rgba(255, 186, 31, 0.42);
+}
+.tc-dual-box.light.is-active {
+  background: #FFF9E6;
+  border-color: #FFBA1F;
+  box-shadow: 0 4px 14px rgba(255, 186, 31, 0.16);
+}
+.tc-dual-box.shadow {
+  background: #FAF8F6;
+  border-color: rgba(34, 34, 34, 0.14);
+}
+.tc-dual-box.shadow.is-active {
+  background: #FFF4EE;
+  border-color: #D63A21;
+  box-shadow: 0 4px 14px rgba(214, 58, 33, 0.14);
+}
+.tc-dual-head {
+  font-size: 11.5px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink, #1F1C1A);
+  margin-bottom: 5px;
+}
+.tc-dual-box.light .tc-dual-head { color: #9A6700; }
+.tc-dual-box.shadow.is-active .tc-dual-head { color: #B91C1C; }
+.tc-dual-head span {
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+.tc-dual-box p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.52;
+  color: #2D2926;
+}
+
+.tc-insp-question {
+  margin-top: 10px;
+  background: #F6F3FF;
+  border-left: 3px solid #7C3AED;
+  border-radius: 0 11px 11px 0;
+  padding: 9px 13px;
+}
+.tc-insp-question .tc-insp-lbl {
+  color: #5B21B6;
+}
+.tc-insp-question p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #2E1065;
+}
+
+.tc-insp-planet-box {
+  margin-top: 10px;
+  background: linear-gradient(180deg, #FBF8F1 0%, #FFFFFF 100%);
+  border: 1px solid rgba(255, 186, 31, 0.5);
+  border-radius: 12px;
+  padding: 10px 13px;
+}
+.tc-planet-meta {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.48;
+  color: #3F3934;
+}
+.tc-planet-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #262320;
+}
+
+.tc-ans-planets {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255, 186, 31, 0.45);
+}
+.tc-planets-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.tc-pl-chip {
+  background: #FFFDF8;
+  border: 1.5px solid rgba(255, 186, 31, 0.45);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.tc-pl-head {
+  font-size: 13px;
+  margin-bottom: 4px;
+  color: var(--ink, #1F1C1A);
+}
+.tc-pl-head span {
+  font-size: 12px;
+  color: var(--muted, #6B605B);
+  font-weight: 600;
+}
+.tc-pl-txt {
+  font-size: 13px;
+  line-height: 1.48;
+  color: #36312D;
+}
+
+@media (max-width: 720px) {
+  .tc-dual-grid {
+    grid-template-columns: 1fr;
+  }
+}
