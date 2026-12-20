@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Nunito+Sans:wdth,wght@86,800;86,900&display=swap">
+<link rel="stylesheet" href="css/tarot-spread.css?v=20261220v4">
 <style>
 :root{
   --milk:#FFFAF4;
@@ -131,7 +132,12 @@ main{padding:24px 0 64px;min-height:65vh}
 .btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(255,186,31,.4)}
 .btn.ghost{background:var(--white);border:1.5px solid var(--line);box-shadow:none}
 .btn.ghost:hover{border-color:var(--yellow)}
+.btn.small{padding:7px 12px;font-size:13px;border-radius:10px}
 .btn.copied{background:var(--dark);color:var(--yellow)}
+.ex-alert{border-radius:16px;padding:14px 16px;margin-bottom:14px;font-size:14.5px;border:1.5px solid var(--line)}
+.ex-alert.info{background:#FFF8E7;border-color:rgba(255,186,31,.6)}
+.ex-alert.warn{background:#FEF2F2;border-color:#FCA5A5;color:#7F1D1D}
+.ex-muted{color:var(--muted)}
 
 /* QUESTION BOX */
 .vis-question-box{
@@ -455,6 +461,72 @@ footer b{color:var(--yellow)}
   .months-grid{grid-template-columns:1fr 1fr}
   .vis-reason-card,.fb-box,.vis-steps-box{padding:16px}
 }
+/* ХОРАРНАЯ АСТРОЛОГИЯ (.hor-*) В СТИЛЕ МАТРИЦЫ */
+.hor-meta-sub{font-size:12.5px;color:#A7B0C6;text-align:center;margin:2px 0 6px;font-weight:600}
+.horar-svg{max-width:520px;margin:0 auto}
+.hor-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:8px;font-size:11.5px;color:#CBD5E1;font-weight:600}
+.hor-legend span{display:inline-flex;align-items:center;gap:5px}
+.hl-line{display:inline-block;width:18px;height:0;border-top:2px solid #34D399}
+.hl-line.sep{border-top:1.8px dashed #94A3B8}
+.hl-dot{display:inline-block;width:9px;height:9px;border-radius:50%}
+.hl-dot.y{background:#FFBA1F;box-shadow:0 0 8px rgba(255,186,31,.7)}
+.hl-dot.o{background:#D63A21;box-shadow:0 0 8px rgba(214,58,33,.7)}
+.hor-dark-dock{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
+.hor-dark-dock .hor-insp-box{color:#F3EDE6}
+.hor-dark-dock .hor-insp-kicker{color:var(--yellow)}
+.hor-dark-dock .hor-insp-desc{color:#CFC6BB}
+.hor-dark-dock .hor-insp-grid > div{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.11)}
+.hor-dark-dock .hor-insp-grid span{color:#A7B0C6}
+.hor-dark-dock .hor-insp-grid b{color:#FFFFFF}
+.hor-insp-top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.hor-insp-badge{width:42px;height:42px;border-radius:12px;background:var(--dark);border:1.5px solid var(--yellow);color:var(--yellow);display:inline-flex;align-items:center;justify-content:center;font-size:21px;font-weight:900;flex-shrink:0}
+.hor-insp-kicker{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--orange)}
+.hor-insp-box h4{font-family:var(--head);font-weight:900;font-size:18px;line-height:1.15;margin-top:2px}
+.hor-insp-desc{font-size:13.5px;line-height:1.5;color:var(--muted);margin-bottom:10px}
+.hor-insp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hor-insp-grid > div{background:var(--milk);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.hor-insp-grid span{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.hor-insp-grid b{display:block;font-size:13px;line-height:1.35;margin-top:2px;color:var(--ink)}
+.hor-asp-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hor-asp-pill{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,186,31,.35);background:rgba(255,186,31,.12);color:#222222}
+.hor-dark-dock .hor-asp-pill{color:#FDE68A;background:rgba(255,186,31,.14)}
+.hor-asp-pill.sep{opacity:.78;border-style:dashed}
+.hor-asp-pill.neg,.hor-asp-pill.hard{border-color:rgba(214,58,33,.45);background:rgba(214,58,33,.12)}
+.hor-dark-dock .hor-asp-pill.neg,.hor-dark-dock .hor-asp-pill.hard{color:#FCA5A5}
+.hor-verdict-pill{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.03em}
+.hor-verdict-pill.pos{background:#DCFCE7;color:#166534}
+.hor-verdict-pill.warn{background:#FEF3C7;color:#92400E}
+.hor-verdict-pill.mid{background:var(--soft);color:var(--orange)}
+.hor-verdict-pill.neg{background:#FEE2E2;color:#991B1B}
+.hor-sigs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.hor-sig-card{background:var(--milk);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.hor-sig-card span{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--orange)}
+.hor-sig-card b{display:block;font-size:14px;margin:3px 0;color:var(--ink)}
+.hor-sig-card small{display:block;font-size:12px;color:var(--muted);line-height:1.35}
+.hor-detail-blocks{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+.hor-d-item{background:var(--milk);border:1px solid var(--line);border-radius:11px;padding:8px 12px;font-size:13.5px;line-height:1.45}
+.hor-pros-cons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.hor-pc-box{border-radius:14px;padding:10px 13px;font-size:13px;border:1.5px solid var(--line)}
+.hor-pc-box.pros{background:#F0FDF4;border-color:#86EFAC}
+.hor-pc-box.cons{background:#FEF2F2;border-color:#FECACA}
+.hor-pc-title{font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.hor-pc-box.pros .hor-pc-title{color:#166534}
+.hor-pc-box.cons .hor-pc-title{color:#991B1B}
+.hor-pc-box ul{padding-left:16px;display:flex;flex-direction:column;gap:4px}
+.hor-human-blocks{display:flex;flex-direction:column;gap:12px;margin:12px 0 14px}
+.hor-h-card{background:var(--milk);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.hor-h-tag{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--orange);margin-bottom:4px}
+.hor-h-title{font-family:var(--head);font-weight:900;font-size:18px;line-height:1.2;color:var(--ink);margin-bottom:6px}
+.hor-h-text{font-size:15px;line-height:1.62;color:#2E2A27;margin:0}
+.hor-h-steps{background:linear-gradient(180deg,#FFFBF0 0%,#FFFFFF 100%);border:1.5px solid var(--yellow);border-radius:16px;padding:14px 16px}
+.hor-astro-details{background:var(--milk);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0 12px}
+.hor-astro-details > summary{cursor:pointer;font-weight:800;font-size:13.5px;color:var(--muted);list-style:none;display:flex;align-items:center;justify-content:space-between}
+.hor-astro-details > summary::after{content:"▾";font-size:14px;color:var(--orange)}
+.hor-astro-details[open] > summary::after{content:"▴"}
+.hor-astro-inner{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+@media(max-width:860px){
+  .hor-sigs-grid,.hor-pros-cons,.hor-insp-grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -463,7 +535,7 @@ footer b{color:var(--yellow)}
   <div class="wrap">
     <div class="eyebrow">Персональный разбор · Метод Ирины Шпагиной</div>
     <h1>Надя · 11.04.1989 · <span class="acc">Выход из тени</span> и <span class="or">200.000₽/мес в 2027</span></h1>
-    <p class="hero-sub">Интерактивный разбор по всей Матрице Судьбы: почему ты привыкла прятаться за спинами директоров, экспертов и ИИ, где зажат твой чек и пошаговый календарь прорыва к цели 2 млн/год в 2027</p>
+    <p class="hero-sub">Полный интерактивный разбор выхода из тени и роста до 200.000₽/мес: живой расклад Таро 5+3 карты, твой Хорар (18.12.2026 в 22:51 МСК, Малоярославец), вся Матрица Судьбы с прогностикой 2027-2029, синтез трёх систем и персональная стратегия личного бренда</p>
     <div class="stats">
       <div class="stat"><b>4 - 21 - 7</b><span>Возрастной коридор 37,5-38,75 лет: свой бизнес, масштаб, прорыв</span></div>
       <div class="stat"><b>12 - 6 - 21</b><span>Денежный канал: достойный чек, живой контакт, онлайн-масштаб</span></div>
@@ -476,7 +548,7 @@ footer b{color:var(--yellow)}
 <nav class="nav-bar">
   <div class="wrap nav-inner">
     <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="razbor">✦ Разбор затыка (6 причин)</button>
+      <button type="button" class="tab-btn active" data-tab="razbor">✦ Разбор: Таро + Хорар + Матрица + Бренд</button>
       <button type="button" class="tab-btn" data-tab="periods">📅 Прогноз и окна 2027-2029</button>
       <button type="button" class="tab-btn" data-tab="plan">✅ Рекомендации, упор и план</button>
     </div>
@@ -498,7 +570,13 @@ footer b{color:var(--yellow)}
 
 <script src="js/matrix.js"></script>
 <script src="js/svg-matrix.js"></script>
+<script src="js/astronomy.browser.min.js?v=20261220v2"></script>
+<script src="js/horar-calc.js?v=20261220v2"></script>
+<script src="js/svg-horar.js?v=20261220v2"></script>
+<script src="js/horar-ui.js?v=20261220v2"></script>
+<script src="js/tarot-spread.js?v=20261220v4"></script>
+<script src="js/brand-strategy.js?v=20261220v2"></script>
 <script src="js/prognosis-widgets.js?v=20261219d"></script>
-<script src="js/nadya-razbor.js?v=20261219d"></script>
+<script src="js/nadya-razbor.js?v=20261220v4"></script>
 </body>
 </html>

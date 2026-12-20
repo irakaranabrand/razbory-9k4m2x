@@ -16,7 +16,7 @@
   async function ensureDeck() {
     if (cachedDeck) return cachedDeck;
     if (!deckLoadingPromise) {
-      deckLoadingPromise = fetch('data/tarot_deck.json?v=20261219tarot1')
+      deckLoadingPromise = fetch('data/tarot_deck.json?v=20261220tarot2')
         .then(r => {
           if (!r.ok) throw new Error('Не удалось загрузить колоду Таро');
           return r.json();
@@ -47,7 +47,7 @@
       id: 'love',
       name: 'Отношения, любовь и партнёрство',
       sphere: 'love',
-      keywords: ['отношен','любов','муж','жен','партнер','партнёр','мужчин','парень','девушк','брак','свадьб','развод','измен','одинок','встретит','любить','конфликт','ссор','ревн','секс','близост','бывш','чувств'],
+      keywords: ['отношен','любов','муж','мужчин','жена','жену','жене','женой','женат','женщин','партнер','партнёр','парень','девушк','брак','свадьб','развод','измен','одинок','встретит','любить','конфликт','ссор','ревн','секс','близост','бывш','чувств'],
       extraDeckTitle: 'Доп. 3 карты · Оптика «Таро Манара» (скрытая психология пары)',
       extraDeckBadge: 'Любовная оптика Манары',
       mainPositions: [
@@ -67,7 +67,7 @@
       id: 'money',
       name: 'Деньги, доход и финансовый рост',
       sphere: 'money',
-      keywords: ['деньг','доход','заработ','финанс','богат','изобил','долг','кредит','ипотек','денег','денеж','зарплат','чек','продаж','клиент','прибыл','трат','копит','миллион','млн','бизнес','масштаб','планк','обнул','затык','потолок'],
+      keywords: ['деньг','доход','заработ','зарабатыв','финанс','богат','изобил','долг','кредит','ипотек','денег','денеж','зарплат','чек','продаж','продаёт','продается','продать','клиент','прибыл','трат','копит','накоплен','миллион','млн','лям','бизнес','масштаб','планк','обнул','затык','потолок','монетизац','недвижим','квартир'],
       extraDeckTitle: 'Доп. 3 карты · Скрытый рычаг денег и материализация',
       extraDeckBadge: 'Финансовый фокус + практика',
       mainPositions: [
@@ -87,7 +87,7 @@
       id: 'career',
       name: 'Реализация, карьера, дело и блог',
       sphere: 'career',
-      keywords: ['работ','професс','карьер','дело','блог','бренд','призван','талант','реализац','ниша','сфера','найти себя','увол','сменить','начальник','руковод','фриланс','проект','прояв','аудитор','успех','эксперт','обучен','команд','соц','запуск'],
+      keywords: ['работ','професс','карьер','дело','блог','бренд','призван','предназнач','талант','реализац','ниша','сфера','найти себя','увол','увольн','уходить ли','сменить','начальник','руковод','фриланс','проект','прояв','аудитор','успех','эксперт','обучен','команд','соцсет','инста','youtube','ютуб','канал','ролик','продвижен','запуск','реклам','найм','сетев','астролог','нумеролог','вайбкодинг'],
       extraDeckTitle: 'Доп. 3 карты · Прорыв в реализации и стратегия',
       extraDeckBadge: 'Фокус на дело и масштаб',
       mainPositions: [
@@ -107,7 +107,7 @@
       id: 'choice',
       name: 'Выбор решения, переезд и перемены',
       sphere: 'general',
-      keywords: ['выбор','выбрат','или ','переезд','переехат','решен','риск','стоит ли','менять','покупк','квартир','дом','город','страна','уйти или','остаться'],
+      keywords: ['выбор','выбрат','переезд','переехат','решен','риск','стоит ли','нужно ли','менять','покупк','город','страна','уйти или','остаться','какой из двух','или продолж'],
       extraDeckTitle: 'Доп. 3 карты · Скрытые последствия выбора',
       extraDeckBadge: 'Оптика выбора',
       mainPositions: [
@@ -147,7 +147,7 @@
       id: 'health',
       name: 'Здоровье, тело, ресурс и восстановление',
       sphere: 'health',
-      keywords: ['здоров','болезн','устал','выгоран','сил','энерги','тело','спорт','вес','похуд','сон','тревог','стресс','депресс','апати','психосомат','восстанов'],
+      keywords: ['здоров','болезн','болею','врач','лечен','устал','выгоран','нет сил','упадок сил','без сил','тело','спорт','вес','похуд','бессонниц','тревог','стресс','депресс','апати','психосомат','восстанов'],
       extraDeckTitle: 'Доп. 3 карты · Восстановление ресурса и опора',
       extraDeckBadge: 'Фокус на ресурс',
       mainPositions: [
@@ -185,16 +185,46 @@
     },
   ];
 
-  function detectTarotTheme(question) {
+  function matchesWordStart(text, kw) {
+    const escaped = String(kw).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('(?:^|[^а-яёa-z0-9])' + escaped, 'i');
+    return re.test(text);
+  }
+
+  function detectTarotTheme(question, forcedThemeId) {
+    if (forcedThemeId) {
+      const exact = TAROT_THEMES.find(t => t.id === forcedThemeId);
+      if (exact) return exact;
+    }
     const low = String(question || '').toLowerCase();
-    let best = TAROT_THEMES[TAROT_THEMES.length - 1];
-    let bestScore = 0;
+    const scores = {};
     for (const th of TAROT_THEMES) {
       if (!th.keywords.length) continue;
       let sc = 0;
       for (const kw of th.keywords) {
-        if (low.includes(kw)) sc += 1;
+        if (matchesWordStart(low, kw)) sc += 1;
       }
+      scores[th.id] = sc;
+    }
+    // Если вопрос явно про деньги, блог, YouTube, работу, доход или недвижимость,
+    // слова про нишу блога («блог о здоровье», «сон и энергия») не должны уводить расклад в тему «Здоровье» или «Отношения».
+    const businessSignal = (scores.money || 0) + (scores.career || 0);
+    if (businessSignal >= 2) {
+      const explicitOwnHealth = /(болею|диагноз|лечен|выгоран|нет сил|упадок сил|похуд|бессонниц|депресс|психосомат)/i.test(low);
+      if (!explicitOwnHealth && scores.health) scores.health = 0;
+      const explicitLove = /(отношен|любов|муж|мужчин|жена|партнер|партнёр|брак|развод|бывш|чувств)/i.test(low);
+      if (!explicitLove && scores.love) scores.love = 0;
+      // Если «партнёрство с витаминами / деловое партнёрство» - это бизнес, а не романтика
+      if (/партн[её]рств[оауе]/i.test(low) && !/(муж|любов|брак|развод|роман|чувств|отношен)/i.test(low)) {
+        scores.love = 0;
+      }
+    }
+
+    let best = TAROT_THEMES[TAROT_THEMES.length - 1];
+    let bestScore = 0;
+    for (const th of TAROT_THEMES) {
+      if (!th.keywords.length) continue;
+      const sc = scores[th.id] || 0;
       if (sc > bestScore) {
         bestScore = sc;
         best = th;
@@ -442,6 +472,10 @@
 
   function buildCardActionGuidance(slot, theme) {
     const c = slot.card;
+    if (c.adviceUp || c.adviceRev) {
+      const cardAdv = slot.reversed ? (c.adviceRev || c.adviceUp) : (c.adviceUp || c.adviceRev);
+      if (cardAdv) return cardAdv;
+    }
     if (MAJOR_ADVICE[c.id]) {
       return slot.reversed ? MAJOR_ADVICE[c.id].rev : MAJOR_ADVICE[c.id].up;
     }
@@ -675,12 +709,19 @@
 
   function assembleSpread(deck, question, pickedPairs, opts) {
     const options = opts || {};
-    const theme = detectTarotTheme(question);
+    const theme = detectTarotTheme(question, options.themeId);
     const { M, inner, dest } = options;
 
     function buildSlot(card, isRev, pos, idx) {
       const reading = pickCardReading(card, isRev, theme.sphere);
       const matrixHits = findMatrixResonance(card.matrixArc, M, inner, dest);
+      const remediesMap = (deck && deck.planetaryRemedies) || {};
+      const planetInfo = card.planetNum ? (remediesMap[String(card.planetNum)] || null) : null;
+      const extraPlanets = Array.isArray(card.extraPlanetNums)
+        ? card.extraPlanetNums.map(n => remediesMap[String(n)]).filter(Boolean)
+        : [];
+      const customMap = options.customCardReadings || null;
+      const customReading = customMap ? (customMap[idx] || customMap[String(idx)] || customMap[card.id] || null) : null;
       const slotObj = {
         index: idx,
         position: pos,
@@ -689,10 +730,19 @@
         orientationLabel: isRev ? 'Перевёрнутая' : 'Прямая',
         reading,
         matrixHits,
+        lightSeer: card.lightSeer || '',
+        shadowSeer: card.shadowSeer || '',
+        reflectionQuestion: card.reflectionQuestion || '',
+        planetInfo,
+        extraPlanets,
+        planetLabel: card.planetLabel || (planetInfo ? planetInfo.name : ''),
+        customReading,
       };
-      slotObj.actionGuidance = isAvoidPosition(pos)
-        ? buildCardWarningAvoid(slotObj)
-        : buildCardActionGuidance(slotObj, theme);
+      slotObj.actionGuidance = (customReading && customReading.actionStep)
+        ? customReading.actionStep
+        : (isAvoidPosition(pos)
+          ? buildCardWarningAvoid(slotObj)
+          : buildCardActionGuidance(slotObj, theme));
       slotObj.isAvoidPos = isAvoidPosition(pos);
       return slotObj;
     }
@@ -726,6 +776,19 @@
     const showMaterialization = ['money', 'career', 'general', 'choice'].includes(theme.id);
     const showManaraNote = theme.id === 'love';
 
+    // Собираем уникальные планеты Старших арканов расклада для сводной планетарной настройки
+    const planetSeen = new Set();
+    const planetaryPlan = [];
+    for (const s of allCards) {
+      if (s.planetInfo && !planetSeen.has(s.planetInfo.num)) {
+        planetSeen.add(s.planetInfo.num);
+        planetaryPlan.push({
+          planet: s.planetInfo,
+          cards: allCards.filter(x => x.planetInfo && x.planetInfo.num === s.planetInfo.num).map(x => x.card.name),
+        });
+      }
+    }
+
     const spreadObj = {
       seed: options.seed || 0,
       savedAt: options.savedAt || formatNowRu(),
@@ -734,6 +797,7 @@
       mainCards,
       extraCards,
       allCards,
+      planetaryPlan,
       stats: {
         majorCount,
         reversedCount,
@@ -752,7 +816,9 @@
       manaraExcerpt: deck.manaraExcerpt || null,
     };
 
-    spreadObj.verdict = buildTarotVerdict(spreadObj);
+    spreadObj.verdict = options.customVerdict
+      ? { ...buildTarotVerdict(spreadObj), ...options.customVerdict }
+      : buildTarotVerdict(spreadObj);
     spreadObj.tarotPlainSummary = spreadObj.verdict.directAnswer;
     return spreadObj;
   }
@@ -1049,11 +1115,11 @@
 
   function renderCardFullBlock(slot, scope, isActive) {
     const r = slot.reading;
-    const extraSpheres = [];
-    if (r.allSpheres.money && r.sphereLabel !== 'Деньги и финансы') extraSpheres.push(['Деньги', r.allSpheres.money]);
-    if (r.allSpheres.career && r.sphereLabel !== 'Карьера и дело') extraSpheres.push(['Карьера', r.allSpheres.career]);
-    if (r.allSpheres.love && r.sphereLabel !== 'Отношения') extraSpheres.push(['Отношения', r.allSpheres.love]);
-    if (r.allSpheres.health && r.sphereLabel !== 'Здоровье и ресурс') extraSpheres.push(['Здоровье', r.allSpheres.health]);
+    const hasDual = Boolean(slot.lightSeer && slot.shadowSeer);
+    const cust = slot.customReading || null;
+    const hasPersonal = Boolean(cust && cust.personalAnswer);
+    const pInfo = slot.planetInfo || null;
+    const extraPNames = (slot.extraPlanets || []).map(p => p.name);
 
     return `
       <article class="tc-inspector tc-card-row ${isActive ? 'is-focused' : ''}" id="tcCard-${esc(scope)}-${slot.index}" data-tc-card-idx="${slot.index}">
@@ -1065,6 +1131,7 @@
             <span class="tc-insp-pos">Позиция ${slot.position.n} · ${esc(slot.position.label)}</span>
             <span class="tc-insp-ori ${slot.reversed ? 'rev' : 'up'}">${esc(slot.orientationLabel)}</span>
             <span class="tc-insp-suit">${esc(slot.card.suitRu)}</span>
+            ${pInfo ? `<span class="tc-insp-planet">☉ ${esc(slot.planetLabel || pInfo.name)}</span>` : ''}
           </div>
           <h4>${esc(slot.card.name)}</h4>
           <p class="tc-insp-hint">${esc(slot.position.hint)}</p>
@@ -1073,27 +1140,55 @@
               <b>✦ Прямой резонанс с твоей Матрицей (${slot.card.matrixArc} аркан):</b> ${esc(slot.matrixHits.join(' · '))}
             </div>
           ` : ''}
-          ${r.sphereText ? `
+          ${hasPersonal ? `
+            <div class="tc-insp-personal">
+              <div class="tc-insp-lbl">Подробный разбор именно по твоему вопросу</div>
+              <p>${esc(cust.personalAnswer)}</p>
+              ${cust.whyHere ? `<p class="tc-insp-subp"><b>Почему выпала именно сюда:</b> ${esc(cust.whyHere)}</p>` : ''}
+            </div>
+          ` : ''}
+          ${!hasPersonal && r.sphereText ? `
             <div class="tc-insp-sphere">
-              <div class="tc-insp-lbl">По твоему запросу (${esc(r.sphereLabel)})</div>
+              <div class="tc-insp-lbl">По сфере запроса (${esc(r.sphereLabel)})</div>
               <p>${esc(fullCleanText(r.sphereText))}</p>
             </div>
           ` : ''}
-          <div class="tc-insp-general">
-            <div class="tc-insp-lbl">Значение карты из колоды «Магическое таро»</div>
-            <p>${esc(r.general).replace(/\n/g, '<br>')}</p>
-          </div>
+          ${hasDual ? `
+            <div class="tc-dual-grid">
+              <div class="tc-dual-box light ${!slot.reversed ? 'is-active' : ''}">
+                <div class="tc-dual-head">☀ Светлая грань ${!slot.reversed ? '<span>· сейчас активна</span>' : '<span>· куда вывести</span>'}</div>
+                <p>${esc(slot.lightSeer)}</p>
+              </div>
+              <div class="tc-dual-box shadow ${slot.reversed ? 'is-active' : ''}">
+                <div class="tc-dual-head">☾ Теневая грань ${slot.reversed ? '<span>· сейчас активна</span>' : '<span>· чего остерегаться</span>'}</div>
+                <p>${esc(slot.shadowSeer)}</p>
+              </div>
+            </div>
+          ` : ''}
+          ${!hasPersonal ? `
+            <div class="tc-insp-general">
+              <div class="tc-insp-lbl">Классическое значение колоды «Магическое таро»</div>
+              <p>${esc(r.general).replace(/\n/g, '<br>')}</p>
+            </div>
+          ` : ''}
           <div class="tc-insp-advice">
-            <div class="tc-insp-lbl">${slot.isAvoidPos ? 'Ловушка этой позиции - чего избегать' : 'Что это значит для выхода и действий'}</div>
+            <div class="tc-insp-lbl">${slot.isAvoidPos ? 'Ловушка этой позиции - чего точно избегать' : 'Конкретный шаг и выход по этой карте'}</div>
             <p>${esc(slot.actionGuidance)}</p>
           </div>
-          ${extraSpheres.length ? `
-            <details class="tc-insp-more">
-              <summary>Посмотреть остальные сферы этой карты</summary>
-              <div class="tc-insp-more-grid">
-                ${extraSpheres.map(([lbl, txt]) => `<div><b>${esc(lbl)}:</b> ${esc(fullCleanText(txt))}</div>`).join('')}
-              </div>
-            </details>
+          ${slot.reflectionQuestion ? `
+            <div class="tc-insp-question">
+              <div class="tc-insp-lbl">Вопрос карты к тебе (что вынести из этого знака)</div>
+              <p>${esc(slot.reflectionQuestion)}</p>
+            </div>
+          ` : ''}
+          ${pInfo ? `
+            <div class="tc-insp-planet-box">
+              <div class="tc-insp-lbl">Планетарная настройка аркана · ${esc(pInfo.name)}${extraPNames.length ? ` (+ ${esc(extraPNames.join(', '))})` : ''} · День: ${esc(pInfo.day)}</div>
+              <p class="tc-planet-meta"><b>Цвета и камень:</b> ${esc(pInfo.colors)} · ${esc(pInfo.stone)}. ${esc(pInfo.essence)}.</p>
+              <ul class="tc-planet-list">
+                ${pInfo.practices.slice(0, 3).map(pr => `<li>${esc(pr)}</li>`).join('')}
+              </ul>
+            </div>
           ` : ''}
         </div>
       </article>
@@ -1103,10 +1198,10 @@
   /**
    * Рендерит ЗАКРЫТЫЙ ритуальный стол Таро до выкладки карт:
    * пользователь сосредотачивается на вопросе, жмёт «✦ Сделать расклад сейчас»,
-   * карты выпадают прямо при нём, сохраняются под запрос, и следом раскрывается весь разбор.
+   * карты выпадают прямо при нём, сохраняются один раз под этот запрос, и следом раскрывается весь разбор.
    */
-  function renderClosedTarotTable({ question, scope }) {
-    const theme = detectTarotTheme(question);
+  function renderClosedTarotTable({ question, scope, themeId, hideSkip }) {
+    const theme = detectTarotTheme(question, themeId);
     const sc = scope || 'vis';
     const renderWaitingSlot = (pos) => `
       <button type="button" class="tc-slot tc-slot-closed js-tc-deal-now" data-scope="${esc(sc)}" title="Нажми, чтобы сделать расклад сейчас">
@@ -1143,10 +1238,10 @@
                 <span>Подобрана схема под твой запрос: 5 глубоких + 3 доп. карты (${esc(theme.extraDeckBadge)})</span>
               </div>
             </div>
-            <p class="tc-ritual-text">Сосредоточься на своём вопросе на 2-3 секунды и нажми кнопку ниже. Карты перетасуются и выпадут прямо при тебе, сохранятся под этот запрос, и сразу после этого откроется весь единый разбор: <b>Таро → Общий итог → Хорар → Матрица → Объяснение в связке</b></p>
+            <p class="tc-ritual-text">Сосредоточься на своём вопросе на 2-3 секунды и нажми кнопку ниже. Карты перетасуются и выпадут прямо при тебе, <b>зафиксируются один раз под этот запрос</b>, и сразу после этого откроется весь единый разбор: <b>Таро → Общий итог → Хорар → Матрица → Объяснение в связке</b></p>
             <div class="tc-ritual-actions">
               <button type="button" class="tc-deal-cta js-tc-deal-now" data-scope="${esc(sc)}">✦ Сделать расклад сейчас</button>
-              <button type="button" class="tc-skip-link js-tc-skip" data-scope="${esc(sc)}">Пропустить Таро и открыть только Хорар + Матрицу</button>
+              ${hideSkip ? '' : `<button type="button" class="tc-skip-link js-tc-skip" data-scope="${esc(sc)}">Пропустить Таро и открыть только Хорар + Матрицу</button>`}
             </div>
           </div>
 
@@ -1169,6 +1264,7 @@
   /**
    * Рендерит весь блок Таро: анимационный стол (5 основных + 3 доп. карты),
    * инспектор выбранной карты, краткий разбор всех 8 позиций и подсказку практики.
+   * Под один запрос расклад фиксируется навсегда (без кнопок «Новый расклад» / «Обновить»).
    */
   function renderTarotSection(spread, opts) {
     if (!spread || !spread.mainCards) return '';
@@ -1192,8 +1288,7 @@
             <h3 class="tc-title">Глубокий расклад <span class="or">5 + 3 карты</span> · ${esc(spread.theme.name)}</h3>
           </div>
           <div class="tc-controls">
-            <button type="button" class="btn small ghost js-tc-replay" data-scope="${esc(scope)}" title="Заново показать анимацию выкладки этих же карт">↻ Повторить выкладку</button>
-            <button type="button" class="btn small js-tc-reshuffle" data-scope="${esc(scope)}">✦ Новый расклад</button>
+            <span class="tc-locked-badge">✦ Расклад зафиксирован под этот запрос</span>
           </div>
         </div>
 
@@ -1256,6 +1351,19 @@
             <p class="tc-sum-suit">${esc(spread.stats.dominantSuitText)}</p>
             ${spread.verdict.resonanceNote ? `<p class="tc-sum-res">${esc(spread.verdict.resonanceNote)}</p>` : ''}
           </div>
+          ${spread.planetaryPlan && spread.planetaryPlan.length ? `
+            <div class="tc-ans-block tc-ans-planets">
+              <div class="tc-ans-lbl">5 · Планетарная настройка и мягкие практики под этот расклад</div>
+              <div class="tc-planets-strip">
+                ${spread.planetaryPlan.map(item => `
+                  <div class="tc-pl-chip">
+                    <div class="tc-pl-head"><b>☉ ${esc(item.planet.name)}</b> <span>(${esc(item.cards.join(', '))}) · ${esc(item.planet.day)}</span></div>
+                    <div class="tc-pl-txt">${esc(item.planet.practices[0])}. ${esc(item.planet.practices[1])}.</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
 
         <div class="tc-cards-reading-list">
@@ -1323,10 +1431,10 @@
       ] : []),
       '',
       'Основные 5 карт:',
-      ...spread.mainCards.map(s => `${s.position.n}. ${s.position.label} - ${s.card.name} (${s.orientationLabel}): ${fullCleanText(s.reading.sphereText || s.reading.general)} Совет: ${s.actionGuidance}`),
+      ...spread.mainCards.map(s => `${s.position.n}. ${s.position.label} - ${s.card.name} (${s.orientationLabel}): ${s.customReading && s.customReading.personalAnswer ? s.customReading.personalAnswer : fullCleanText(s.reading.sphereText || s.reading.general)} Совет: ${s.actionGuidance}${s.reflectionQuestion ? ` Вопрос к себе: ${s.reflectionQuestion}` : ''}`),
       '',
       'Дополнительные 3 карты:',
-      ...spread.extraCards.map(s => `${s.position.n}. ${s.position.label} - ${s.card.name} (${s.orientationLabel}): ${fullCleanText(s.reading.sphereText || s.reading.general)} Совет: ${s.actionGuidance}`),
+      ...spread.extraCards.map(s => `${s.position.n}. ${s.position.label} - ${s.card.name} (${s.orientationLabel}): ${s.customReading && s.customReading.personalAnswer ? s.customReading.personalAnswer : fullCleanText(s.reading.sphereText || s.reading.general)} Совет: ${s.actionGuidance}${s.reflectionQuestion ? ` Вопрос к себе: ${s.reflectionQuestion}` : ''}`),
     ];
     if (synthesis) {
       lines.push('', 'ЕДИНЫЙ СИНТЕЗ (ТАРО + ХОРАР + МАТРИЦА):', synthesis.convergenceTitle, synthesis.convergenceText, ...synthesis.resLines, ...synthesis.timingParts);

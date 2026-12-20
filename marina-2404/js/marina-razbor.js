@@ -1133,43 +1133,6 @@
       return;
     }
 
-    const tcReplay = e.target.closest('.js-tc-replay');
-    if (tcReplay && window.TarotSpread) {
-      state.tarotDealAnim = true;
-      render();
-      TarotSpread.triggerDealAnimation('marina');
-      state.tarotDealAnim = false;
-      return;
-    }
-
-    const tcSkip = e.target.closest('.js-tc-skip');
-    if (tcSkip) {
-      const horEl = document.getElementById('visHorarRow');
-      if (horEl) horEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-
-    const tcDealOrReshuffle = e.target.closest('.js-tc-deal-now, .js-tc-reshuffle');
-    if (tcDealOrReshuffle && window.TarotSpread) {
-      const isFreshNew = tcDealOrReshuffle.classList.contains('js-tc-reshuffle');
-      try {
-        const deck = await TarotSpread.ensureDeck();
-        const newSpread = TarotSpread.drawSpread(deck, MARINA_CASE.question, { M, inner, dest });
-        TarotSpread.saveSpread(MARINA_CASE.date, MARINA_CASE.question, newSpread);
-        state.tarotSpread = newSpread;
-        state.tarotActiveIdx = 0;
-        state.tarotDealAnim = true;
-        state.triadSynthesis = buildMarinaTriad(newSpread);
-        render();
-        TarotSpread.triggerDealAnimation('marina');
-        state.tarotDealAnim = false;
-        showToast(isFreshNew ? 'Выпал и сохранён новый расклад 5+3' : 'Расклад 5+3 сделан и сохранён под этот запрос');
-      } catch (err) {
-        showToast('Не удалось загрузить колоду Таро - обнови страницу');
-      }
-      return;
-    }
-
     // Хорар: клик по планете или дому на астрокарте
     const vhorPt = e.target.closest('[data-vhorpt], .js-vhor-pt');
     if (vhorPt) {
@@ -1246,6 +1209,7 @@
       .then((deck) => {
         const pinnedOpts = {
           M, inner, dest,
+          themeId: 'money',
           customCardReadings: MARINA_TAROT_DEEP_READINGS,
           customVerdict: MARINA_TAROT_DEEP_VERDICT,
         };
