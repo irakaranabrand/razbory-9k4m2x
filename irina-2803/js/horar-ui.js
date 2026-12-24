@@ -125,10 +125,13 @@
   }
 
   // Живой человеческий разбор по хорару (главный блок справа от карты)
-  function renderHumanHoraryBlocks(chart, analysis) {
-    const hs = analysis.humanStory || { sections: [], actions: [] };
+  function renderHumanHoraryBlocks(chart, analysis, customHumanStory) {
+    const hs = customHumanStory || analysis.humanStory || { sections: [], actions: [] };
     return `
       <div class="hor-human-blocks">
+        <div class="ex-alert info" style="margin-bottom:12px;font-size:14px;line-height:1.55">
+          <b>Что такое Хорар простыми словами?</b> Это астрологический «снимок неба» ровно на минуту твоего вопроса (${esc(chart.meta.dateStr)} в ${esc(chart.meta.timeStr)}, ${esc(chart.meta.cityName)}). В отличие от Матрицы, которая описывает твой характер, Хорар проверяет внешние обстоятельства и готовность момента прямо сейчас.
+        </div>
         ${hs.sections.map(sec => `
           <div class="hor-h-card">
             <div class="hor-h-tag">${esc(sec.tag)}</div>
@@ -138,7 +141,7 @@
         `).join('')}
         ${hs.actions && hs.actions.length ? `
           <div class="hor-h-steps">
-            <div class="hor-h-tag">Что делать по подсказке хорара</div>
+            <div class="hor-h-tag">Что подсказал момент вопроса</div>
             <ul class="plain-sum-list" style="margin-top:8px;padding-top:8px">
               ${hs.actions.map(a => `<li>${esc(a)}</li>`).join('')}
             </ul>
@@ -156,7 +159,7 @@
 
     return `
       <details class="hor-astro-details" ${openByDefault ? 'open' : ''}>
-        <summary>Астрологическая раскладка: планеты, дома, рецепции и аспекты</summary>
+        <summary>Для тех, кто разбирается: астрологические расчёты (планеты, дома и аспекты)</summary>
         <div class="hor-astro-inner">
           ${chart.ascWarning ? `<div class="ex-alert warn" style="margin:0 0 10px">${esc(chart.ascWarning)}</div>` : ''}
           ${chart.moonCourse.vocStatus !== 'active' ? `
@@ -253,40 +256,35 @@
           <div class="dark-card">
             <div class="matrix-card-top">
               <span class="m-date-pill">Хорар: <b>${esc(chart.meta.dateStr)} · ${esc(chart.meta.timeStr)}</b> (${esc(chart.meta.tzLabel)})</span>
-              <button type="button" class="pulse-btn js-toggle-pulse">${pulseOn ? '✦ Неон вкл' : '✧ Неон пауза'}</button>
             </div>
-            <div class="hor-meta-sub">${esc(chart.meta.cityName)} · ${esc(chart.meta.houseSystem)} · ${esc(chart.meta.sectLabel)} · Истинные узлы</div>
+            <div class="hor-meta-sub">${esc(chart.meta.cityName)} · снимок неба на минуту вопроса</div>
             ${svg}
-            <div class="hor-legend">
-              <span><i class="hl-line app"></i>сходящийся (будущее)</span>
-              <span><i class="hl-line sep"></i>расходящийся (прошлое)</span>
-              <span><i class="hl-dot y"></i>У1 кверент</span>
-              <span><i class="hl-dot o"></i>У${analysis.quesited.house} квезит</span>
-            </div>
-            <div class="hor-dark-dock">
-              ${renderSelectedInspector(chart, analysis, activePlanet, activeHouse)}
-            </div>
+            <details class="hor-astro-details" style="margin-top:10px;background:rgba(255,255,255,.06);border-color:rgba(255,186,31,.28);color:#EAE2D9">
+              <summary style="color:#FFBA1F;font-size:12.5px">Детали планет на карте (для специалистов)</summary>
+              <div class="hor-dark-dock" style="margin-top:8px">
+                ${renderSelectedInspector(chart, analysis, activePlanet, activeHouse)}
+              </div>
+              <div class="vis-chips-row" style="border-top-color:rgba(255,255,255,.12)">
+                ${quickPlanets.map(pid => {
+                  const pl = chart.planets[pid];
+                  const act = !activeHouse && activePlanet === pid;
+                  return `<button type="button" class="vis-pt-chip ${act ? 'active' : ''} js-vhor-pt" data-pt="${pid}"><b>${pl.sym}</b> ${esc(pl.name)}</button>`;
+                }).join('')}
+              </div>
+            </details>
           </div>
         </div>
 
         <div class="vis-row-content">
           <div class="vis-reason-top" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-            <span class="vis-r-tag">Разбор вопроса через хорар · ${esc(analysis.topic.name)}</span>
-            <span class="hor-verdict-pill ${vb.cls}">${esc(vb.label)}</span>
+            <span class="vis-r-tag">Шаг 2 · Хорар на момент вопроса · ${esc(o.customTopicLabel || analysis.topic.name)}</span>
+            <span class="hor-verdict-pill ${vb.cls}">${esc(o.customVerdictBadge || vb.label)}</span>
           </div>
-          <h3 class="vis-r-title">Что отвечает хорарная карта простыми словами</h3>
+          <h3 class="vis-r-title">Что показывает момент вопроса простыми словами</h3>
 
-          ${renderHumanHoraryBlocks(chart, analysis)}
+          ${renderHumanHoraryBlocks(chart, analysis, o.customHumanStory)}
 
           ${renderAstroTechDetails(chart, analysis, false)}
-
-          <div class="vis-chips-row">
-            ${quickPlanets.map(pid => {
-              const pl = chart.planets[pid];
-              const act = !activeHouse && activePlanet === pid;
-              return `<button type="button" class="vis-pt-chip ${act ? 'active' : ''} js-vhor-pt" data-pt="${pid}"><b>${pl.sym}</b> ${esc(pl.name)} (${pl.deg}° ${pl.sign.sym})</button>`;
-            }).join('')}
-          </div>
         </div>
       </article>
     `;
@@ -335,6 +333,7 @@
               <input type="text" id="horCityInput" list="horarCitiesList" style="width:220px" placeholder="Москва" value="${esc(state.horCity)}">
             </div>
           </div>
+          <div style="font-size:12.5px;color:var(--muted);margin:-6px 0 10px">Текущие дата и время подставляются автоматически перед разбором - если нужно другое время, просто измени цифры выше.</div>
 
           <details class="hor-custom-geo" ${state.horLat !== '' || state.horLon !== '' ? 'open' : ''}>
             <summary>Свои координаты и часовой пояс (если города нет в списке)</summary>

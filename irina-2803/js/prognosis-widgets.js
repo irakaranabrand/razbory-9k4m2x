@@ -129,7 +129,7 @@
         <div class="pw-head">
           <div>
             <span class="pw-kicker">График жизненной энергии · ${startYear}-${endYear}</span>
-            <div class="pw-sub">Код ${esc(eg.codeStr)} (цикл ${eg.cycle} лет) · <span style="color:#D63A21">●</span> сейчас (${curYear}) · <span style="color:#34D399">●</span> высокий пик (6-9)</div>
+            <div class="pw-sub"><span style="color:#D63A21">●</span> сейчас (${curYear}) · <span style="color:#34D399">●</span> сильный подъём (6-9) · <span style="color:#F87171">●</span> время паузы и пересборки (0-2)</div>
           </div>
         </div>
         <svg viewBox="0 0 ${W} ${H}" class="pw-svg" role="img" aria-label="График жизненной энергии">
@@ -166,24 +166,29 @@
     `;
   }
 
-  // 2. ВИЗУАЛЬНАЯ ТАБЛИЧКА ПО МЕТОДУ ЛиС (ЛУНА И СОЛНЦЕ)
+  // 2. ПОНЯТНАЯ КАРТА ВОЛН ПО МЕСЯЦАМ (БЕЗ загадочных плюсов/минусов ЛиС в главном виде!)
   function renderLisTableCard(day, month, year, yearsList, opts) {
     const o = opts || {};
     const yrs = yearsList && yearsList.length ? yearsList : [2027, 2028];
+    const fmtDiff = (d) => (d > 0 ? `+${d}` : String(d));
+    const clsDiff = (d) => (d >= 5 ? 'peak' : d > 0 ? 'pos' : d >= -3 ? 'zero' : d <= -6 ? 'risk' : 'neg');
+    const humanWave = (d) => (d >= 5 ? '★ Подъём' : d > 0 ? '↑ Плюс' : d >= -3 ? '● Ровно' : '☾ Тише');
+    const yearSummary = (l) => {
+      const strong = l.months.filter(m => m.diff >= 5).map(m => (m.short || m.label || '').split(' ')[0]);
+      const quiet = l.months.filter(m => m.diff <= -5).map(m => (m.short || m.label || '').split(' ')[0]);
+      const parts = [];
+      if (strong.length) parts.push(`Сильные месяцы: ${strong.join(', ')}`);
+      if (quiet.length) parts.push(`Беречь силы: ${quiet.join(', ')}`);
+      return parts.join(' · ') || 'Ровный рабочий год без резких спадов';
+    };
+
     const blocks = yrs.map(yr => {
       const l = calcLiS(day, month, year, yr);
-      const fmtDiff = (d) => (d > 0 ? `+${d}` : String(d));
-      const clsDiff = (d) => (d >= 5 ? 'peak' : d > 0 ? 'pos' : d === 0 ? 'zero' : d <= -6 ? 'risk' : 'neg');
-
-      const headInfo = l.yearAfter
-        ? `До ДР (${l.ageBefore} л.): <b>${fmtDiff(l.yearBefore ? l.yearBefore.diff : 0)}</b> · После ДР (${l.ageAfter} л.): <b class="pw-tag ${clsDiff(l.yearAfter.diff)}">${fmtDiff(l.yearAfter.diff)}</b> (Луна ${l.yearAfter.moon}, Солнце ${l.yearAfter.sun})`
-        : '';
-
       return `
         <div class="pw-lis-year">
           <div class="pw-lis-yhead">
             <b>${yr} год</b>
-            <span>${headInfo}</span>
+            <span style="color:var(--muted)">${esc(yearSummary(l))}</span>
           </div>
           <div class="pw-lis-grid">
             ${l.months.map(m => {
@@ -191,9 +196,9 @@
               const shortLabel = s.length > 10 ? s.slice(0, 3) + (s.includes('до ДР') ? ' (до)' : s.includes('после') ? ' (пос)' : '') : s;
               const cls = clsDiff(m.diff);
               return `
-                <div class="pw-lis-cell ${cls}" title="Луна ${m.moon}, Солнце ${m.sun}, Разница ${fmtDiff(m.diff)}">
+                <div class="pw-lis-cell ${cls}">
                   <span>${esc(shortLabel)}</span>
-                  <b>${fmtDiff(m.diff)}</b>
+                  <b style="font-size:11.5px">${humanWave(m.diff)}</b>
                 </div>
               `;
             }).join('')}
@@ -202,17 +207,54 @@
       `;
     }).join('');
 
+    const techBlocks = yrs.map(yr => {
+      const l = calcLiS(day, month, year, yr);
+      const yLine = l.yearAfter
+        ? `до ДР (${l.ageBefore} л.): ${fmtDiff(l.yearBefore ? l.yearBefore.diff : 0)} · после ДР (${l.ageAfter} л.): ${fmtDiff(l.yearAfter.diff)}`
+        : '';
+      const mLine = l.months.map(m => `${(m.short || m.label || '').replace(/\s*\(.*\)/, '')}: ${fmtDiff(m.diff)}`).join(', ');
+      return `<p style="font-size:12.5px;color:var(--muted);margin-top:6px"><b>${yr}</b> (${yLine}): ${mLine}</p>`;
+    }).join('');
+
     return `
       <div class="pw-card pw-light">
         <div class="pw-head">
           <div>
-            <span class="pw-kicker" style="color:var(--orange)">Метод Луна и Солнце (ЛиС) · карта сильных и осторожных месяцев</span>
-            <div class="pw-sub" style="color:var(--muted)">Зелёные (+5 и выше) - сильные окна для действий и денег · Красные (-6 и ниже) - не рисковать, беречь силы</div>
+            <span class="pw-kicker" style="color:var(--orange)">Карта сильных и тихих месяцев · когда действовать, а когда отдыхать</span>
+            <div class="pw-sub" style="color:var(--muted)">Зелёные (★ Подъём) - лучшее время для запусков и смелых шагов · Розовые (☾ Тише) - не рисковать, беречь нервы и ресурс</div>
           </div>
         </div>
         ${blocks}
         ${o.caption ? `<p class="pw-cap" style="color:var(--muted)">${esc(o.caption)}</p>` : ''}
+        <details style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--muted)">Для тех, кто разбирается: числовые расчёты волн</summary>
+          ${techBlocks}
+        </details>
       </div>
+    `;
+  }
+
+  // 2Б. ЖИВЫЕ БЫТОВЫЕ МИКРО-ШАГИ (ПРЯМО НА СЕГОДНЯ И НА ЭТУ НЕДЕЛЮ)
+  function renderMicroStepsBlock(items, heading, sub) {
+    if (!items || !items.length) return '';
+    return `
+      <section class="pw-micro-sec">
+        <div class="plain-sum-tag">Без воды · живые микро-шаги на сегодня и эту неделю</div>
+        <h3 style="font-size:clamp(20px,2.8vw,28px);margin-bottom:6px">${esc(heading || 'Что можно сделать прямо сегодня за 10 минут')}</h3>
+        ${sub ? `<p class="pw-f-lead">${esc(sub)}</p>` : ''}
+        <div class="pw-micro-grid">
+          ${items.map((it, idx) => `
+            <article class="pw-micro-card">
+              <div class="pw-micro-top">
+                <span class="pw-micro-num">${idx + 1}</span>
+                <span class="pw-micro-when">${esc(it.when || 'Прямо сегодня')}</span>
+              </div>
+              <h4>${esc(it.title)}</h4>
+              <p>${esc(it.text)}</p>
+            </article>
+          `).join('')}
+        </div>
+      </section>
     `;
   }
 
@@ -367,6 +409,14 @@
       .pw-ex-row span{font-weight:800;display:block;margin-bottom:2px}
       .pw-ex-row.minus{background:#FEF2F2;color:#7F1D1D}
       .pw-ex-row.plus{background:#F0FDF4;color:#14532D}
+      .pw-micro-sec{background:linear-gradient(180deg,#FFFBF0 0%,#FFFFFF 100%);border:2px solid var(--yellow);border-radius:22px;padding:22px;margin:22px 0;box-shadow:0 10px 28px rgba(255,186,31,.12)}
+      .pw-micro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+      .pw-micro-card{background:#FFFFFF;border:1.5px solid var(--line);border-radius:16px;padding:15px 16px}
+      .pw-micro-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+      .pw-micro-num{width:26px;height:26px;border-radius:999px;background:var(--yellow);color:var(--ink);font-family:var(--head);font-weight:900;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+      .pw-micro-when{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--orange);background:var(--soft);padding:3px 9px;border-radius:999px}
+      .pw-micro-card h4{font-size:15.5px;color:var(--ink);margin-bottom:6px;line-height:1.28}
+      .pw-micro-card p{font-size:14px;color:#332E2B;line-height:1.55}
 
       /* МАТРИЦА ВНУТРИ КАЖДОГО РАЗДЕЛА (ПК: 2 колонки рядом · Телефон: матрица сверху -> текст снизу) */
       .vis-rows-list{display:flex;flex-direction:column;gap:22px}
@@ -400,6 +450,7 @@
   global.PrognosisWidgets = {
     renderEnergyGraphCard,
     renderLisTableCard,
+    renderMicroStepsBlock,
     renderForecastForwardBlock,
     renderFocusAndWorkBlock,
     renderSimpleExamplesBlock,

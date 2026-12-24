@@ -260,8 +260,8 @@
 
       if (isHl || isAct) {
         const gwId = isAct ? 'gold' : (p.id === 'Moon' ? 'cyan' : (analysis && analysis.quesited && analysis.quesited.rulerId === p.id ? 'orange' : 'gold'));
-        svg += `<circle class="neon-halo" style="animation-delay:${delay}s" r="${rNode + 16}" fill="url(#${prefix}-gw-${gwId})" pointer-events="none"/>`;
-        svg += `<circle class="neon-ring" style="animation-delay:${delay}s" r="${rNode + 6}" fill="none" stroke="${isAct ? '#FFBA1F' : 'rgba(255,186,31,0.72)'}" stroke-width="${isAct ? 2 : 1.3}" pointer-events="none"/>`;
+        svg += `<circle class="neon-halo" style="animation-delay:-${delay}s" r="${rNode + 16}" fill="url(#${prefix}-gw-${gwId})" pointer-events="none"/>`;
+        svg += `<circle class="neon-ring" style="animation-delay:-${delay}s" r="${rNode + 6}" fill="none" stroke="${isAct ? '#FFBA1F' : 'rgba(255,186,31,0.72)'}" stroke-width="${isAct ? 2 : 1.3}" pointer-events="none"/>`;
       }
       if (isAct) {
         svg += `<circle class="active-ring" r="${rNode + 8}" fill="none" stroke="#FFBA1F" stroke-width="2.4" stroke-dasharray="4 3"/>`;

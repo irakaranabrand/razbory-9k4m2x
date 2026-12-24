@@ -259,22 +259,22 @@
     if (!matrixArc || !M) return [];
     const hits = [];
     const checks = [
-      [M.a, 'Точка ресурса и личности (A)'],
-      [M.b, 'Главный талант (B)'],
-      [M.c, 'Камень финансов и задача души (C)'],
-      [M.d, 'Главная проработка (D)'],
-      [M.e, 'Зона комфорта и центр (E)'],
-      [inner && inner.c1, 'Вход в денежный канал (C1)'],
-      [inner && inner.x2, 'Центр денежного канала (X2 $)'],
-      [inner && inner.c2, 'Материальная карма (C2)'],
-      [inner && inner.d1, 'Вход в канал отношений (D1)'],
-      [inner && inner.x1, 'Точка партнёра (X1 ♡)'],
-      [inner && inner.d2, 'Роковая ошибка (D2)'],
-      [inner && inner.x,  'Точка баланса (X)'],
-      [dest && dest.personal && dest.personal.m, 'Личное предназначение'],
-      [dest && dest.social && dest.social.z, 'Социальное предназначение'],
-      [dest && dest.spiritual && dest.spiritual.s, 'Духовное предназначение'],
-      [dest && dest.planetary && dest.planetary.planet, 'Планетарное предназначение'],
+      [M.a, 'Твоя главная природная сила и харизма'],
+      [M.b, 'Твой главный природный талант'],
+      [M.c, 'Твоя ключевая точка свободы и денег'],
+      [M.d, 'Твоя главная точка роста и энергии'],
+      [M.e, 'Центр твоей личности'],
+      [inner && inner.c1, 'Твой вход в денежный поток'],
+      [inner && inner.x2, 'Центр твоего денежного потока'],
+      [inner && inner.c2, 'Твоя материальная опора'],
+      [inner && inner.d1, 'Твой выбор по сердцу'],
+      [inner && inner.x1, 'Твоя зона близости и партнёрства'],
+      [inner && inner.d2, 'Твоя точка проявленности'],
+      [inner && inner.x,  'Твоя точка внутреннего баланса'],
+      [dest && dest.personal && dest.personal.m, 'Твоё личное предназначение'],
+      [dest && dest.social && dest.social.z, 'Твоя польза для людей'],
+      [dest && dest.spiritual && dest.spiritual.s, 'Твоя глубинная миссия'],
+      [dest && dest.planetary && dest.planetary.planet, 'Твой большой масштаб и влияние'],
     ];
     for (const [val, label] of checks) {
       if (Number(val) === Number(matrixArc)) hits.push(label);
@@ -286,7 +286,7 @@
   // (в нашей платформе уже сразу разложено 5+3 карты, поэтому ответ даётся сразу из расклада).
   function stripMetaInstructions(text, sphere) {
     if (!text) return '';
-    let s = String(text).replace(/\s+/g, ' ').trim();
+    let s = String(text).replace(/[—–]/g, '-').replace(/\s+/g, ' ').trim();
     const metaPatterns = [
       /Будет правильным выложить ещ[её] одну карту[^.!?]*[.!?]?/gi,
       /В основном,?\s*смысловую нагрузку будет нести дополнительная карта[^.!?]*[.!?]?/gi,
@@ -295,6 +295,7 @@
       /Здесь лучше доложить ещ[её] одну карту[^.!?]*[.!?]?/gi,
       /\(\s*докладываем[^)]*\)/gi,
       /докладываем\s+(ещ[её]\s+одну\s+)?карту\.?/gi,
+      /[^.!?]*перев[её]рнут[^.!?]*[.!?]?/gi,
     ];
     for (const re of metaPatterns) {
       s = s.replace(re, ' ');
@@ -603,23 +604,30 @@
       `Главная точка тормоза («${cBlock.card.name}» в позиции «${cBlock.position.label}»): ${blockFull}` +
       (warnLine ? ` ${warnLine}` : '');
 
-    // Пошаговый план выхода из ситуации (4 конкретных, законченных шага действия!)
+    const compactStep = (slot, prefix) => {
+      const full = buildCardActionGuidance(slot, theme);
+      const first = (full.split(/(?<=[.!?])\s+/)[0] || full).trim();
+      const body = first.charAt(0).toLowerCase() + first.slice(1);
+      return `${prefix} ${body}`;
+    };
+
+    // Пошаговый план выхода из ситуации (4 конкретных, законченных шага действия без дословной копипасты карточек!)
     const exitSteps = [
       {
         title: `Снять главный затык (через карту «${cBlock.card.name}»)`,
-        text: buildCardActionGuidance(cBlock, theme),
+        text: compactStep(cBlock, 'Первый разворот -'),
       },
       {
         title: `Главный шаг сейчас (через карту «${c4.card.name}»)`,
-        text: buildCardActionGuidance(c4, theme),
+        text: compactStep(c4, 'На этой неделе -'),
       },
       {
         title: `На что опереться (ресурс «${cResource.card.name}»)`,
-        text: buildCardActionGuidance(cResource, theme),
+        text: compactStep(cResource, 'Опора -'),
       },
       {
         title: c8 ? `Как закрепить результат («${c8.card.name}» - ${c8.position.label})` : `Вектор выхода («${c5.card.name}»)`,
-        text: c8 ? buildCardActionGuidance(c8, theme) : buildCardActionGuidance(c5, theme),
+        text: c8 ? compactStep(c8, 'Закрепление -') : compactStep(c5, 'Итоговый ориентир -'),
       },
     ];
 
@@ -873,18 +881,8 @@
 
     const picked = pool.slice(0, 8);
     const pairs = [];
-    let mainRev = 0;
-    let extraRev = 0;
     for (let i = 0; i < 8; i++) {
-      const card = picked[i];
-      const isMain = i < 5;
-      const canRev = card.id !== 'maj-23-blank' && (isMain ? mainRev < 2 : extraRev < 1);
-      const isRev = canRev && rng() < 0.28;
-      if (isRev) {
-        if (isMain) mainRev += 1;
-        else extraRev += 1;
-      }
-      pairs.push({ card, reversed: isRev });
+      pairs.push({ card: picked[i], reversed: false });
     }
 
     return assembleSpread(deck, question, pairs, { ...options, seed, savedAt: formatNowRu() });
@@ -1098,10 +1096,9 @@
         <div class="tc-card-3d">
           <div class="tc-card-inner">
             <div class="tc-face tc-back">${renderCardBackSVG()}</div>
-            <div class="tc-face tc-front ${slot.reversed ? 'is-rev' : ''}">
-              <img src="${esc(slot.card.image)}" alt="${esc(slot.card.name)}" loading="lazy">
-              <span class="tc-ori-pill ${slot.reversed ? 'rev' : 'up'}">${slot.reversed ? '↻ Перевёрн.' : '↑ Прямая'}</span>
-              ${hasRes ? `<span class="tc-mat-pill" title="Совпадает с твоей Матрицей">✦ Матрица ${slot.card.matrixArc}</span>` : ''}
+            <div class="tc-face tc-front">
+              <img src="${esc(slot.card.image)}" alt="${esc(slot.card.name)}" decoding="async">
+              ${hasRes ? `<span class="tc-mat-pill" title="Совпадает с твоей Матрицей">✦ Совпало с Матрицей</span>` : ''}
             </div>
           </div>
         </div>
@@ -1129,15 +1126,13 @@
         <div class="tc-insp-body">
           <div class="tc-insp-top">
             <span class="tc-insp-pos">Позиция ${slot.position.n} · ${esc(slot.position.label)}</span>
-            <span class="tc-insp-ori ${slot.reversed ? 'rev' : 'up'}">${esc(slot.orientationLabel)}</span>
-            <span class="tc-insp-suit">${esc(slot.card.suitRu)}</span>
-            ${pInfo ? `<span class="tc-insp-planet">☉ ${esc(slot.planetLabel || pInfo.name)}</span>` : ''}
+            <span class="tc-insp-suit">Карта: ${esc(slot.card.name)}</span>
           </div>
-          <h4>${esc(slot.card.name)}</h4>
+          <h4>${esc(slot.position.label)} · ${esc(slot.card.name)}</h4>
           <p class="tc-insp-hint">${esc(slot.position.hint)}</p>
           ${slot.matrixHits.length ? `
             <div class="tc-insp-res">
-              <b>✦ Прямой резонанс с твоей Матрицей (${slot.card.matrixArc} аркан):</b> ${esc(slot.matrixHits.join(' · '))}
+              <b>✦ Прямое совпадение с твоим характером по Матрице:</b> ${esc(slot.matrixHits.join(' · '))}
             </div>
           ` : ''}
           ${hasPersonal ? `
@@ -1153,18 +1148,6 @@
               <p>${esc(fullCleanText(r.sphereText))}</p>
             </div>
           ` : ''}
-          ${hasDual ? `
-            <div class="tc-dual-grid">
-              <div class="tc-dual-box light ${!slot.reversed ? 'is-active' : ''}">
-                <div class="tc-dual-head">☀ Светлая грань ${!slot.reversed ? '<span>· сейчас активна</span>' : '<span>· куда вывести</span>'}</div>
-                <p>${esc(slot.lightSeer)}</p>
-              </div>
-              <div class="tc-dual-box shadow ${slot.reversed ? 'is-active' : ''}">
-                <div class="tc-dual-head">☾ Теневая грань ${slot.reversed ? '<span>· сейчас активна</span>' : '<span>· чего остерегаться</span>'}</div>
-                <p>${esc(slot.shadowSeer)}</p>
-              </div>
-            </div>
-          ` : ''}
           ${!hasPersonal ? `
             <div class="tc-insp-general">
               <div class="tc-insp-lbl">Классическое значение колоды «Магическое таро»</div>
@@ -1175,21 +1158,29 @@
             <div class="tc-insp-lbl">${slot.isAvoidPos ? 'Ловушка этой позиции - чего точно избегать' : 'Конкретный шаг и выход по этой карте'}</div>
             <p>${esc(slot.actionGuidance)}</p>
           </div>
-          ${slot.reflectionQuestion ? `
-            <div class="tc-insp-question">
-              <div class="tc-insp-lbl">Вопрос карты к тебе (что вынести из этого знака)</div>
-              <p>${esc(slot.reflectionQuestion)}</p>
+          ${(hasDual || slot.reflectionQuestion) ? `
+            <div class="tc-deep-open">
+              ${hasDual ? `
+                <div class="tc-dual-grid">
+                  <div class="tc-dual-box light ${!slot.reversed ? 'is-active' : ''}">
+                    <div class="tc-dual-head">☀ Светлая грань ${!slot.reversed ? '<span>· сейчас активна</span>' : '<span>· куда вывести</span>'}</div>
+                    <p>${esc(slot.lightSeer)}</p>
+                  </div>
+                  <div class="tc-dual-box shadow ${slot.reversed ? 'is-active' : ''}">
+                    <div class="tc-dual-head">☾ Теневая грань ${slot.reversed ? '<span>· сейчас активна</span>' : '<span>· чего остерегаться</span>'}</div>
+                    <p>${esc(slot.shadowSeer)}</p>
+                  </div>
+                </div>
+              ` : ''}
+              ${slot.reflectionQuestion ? `
+                <div class="tc-insp-question">
+                  <div class="tc-insp-lbl">Честный вопрос к себе</div>
+                  <p>${esc(slot.reflectionQuestion)}</p>
+                </div>
+              ` : ''}
             </div>
           ` : ''}
-          ${pInfo ? `
-            <div class="tc-insp-planet-box">
-              <div class="tc-insp-lbl">Планетарная настройка аркана · ${esc(pInfo.name)}${extraPNames.length ? ` (+ ${esc(extraPNames.join(', '))})` : ''} · День: ${esc(pInfo.day)}</div>
-              <p class="tc-planet-meta"><b>Цвета и камень:</b> ${esc(pInfo.colors)} · ${esc(pInfo.stone)}. ${esc(pInfo.essence)}.</p>
-              <ul class="tc-planet-list">
-                ${pInfo.practices.slice(0, 3).map(pr => `<li>${esc(pr)}</li>`).join('')}
-              </ul>
-            </div>
-          ` : ''}
+          <button type="button" class="tc-back-top js-tc-back-table" data-scope="${esc(scope)}">↑ Вернуться к столу карт</button>
         </div>
       </article>
     `;
@@ -1304,8 +1295,7 @@
               </div>
             </div>
             <div class="tc-table-pills">
-              <span class="tc-stat-pill">Старших арканов: <b>${spread.stats.majorCount}</b></span>
-              <span class="tc-stat-pill">Перевёрнутых: <b>${spread.stats.reversedCount}</b></span>
+              <span class="tc-stat-pill">Все 8 карт прямые · без путаницы с переворотами</span>
               ${spread.matrixResonances.length ? `<span class="tc-stat-pill gold">✦ Совпадений с Матрицей: <b>${spread.matrixResonances.length}</b></span>` : ''}
             </div>
           </div>
@@ -1348,22 +1338,8 @@
           <div class="tc-ans-block">
             <div class="tc-ans-lbl">4 · Куда всё развернётся и на что опереться</div>
             <p>${esc(spread.verdict.outcomeVector)}</p>
-            <p class="tc-sum-suit">${esc(spread.stats.dominantSuitText)}</p>
             ${spread.verdict.resonanceNote ? `<p class="tc-sum-res">${esc(spread.verdict.resonanceNote)}</p>` : ''}
           </div>
-          ${spread.planetaryPlan && spread.planetaryPlan.length ? `
-            <div class="tc-ans-block tc-ans-planets">
-              <div class="tc-ans-lbl">5 · Планетарная настройка и мягкие практики под этот расклад</div>
-              <div class="tc-planets-strip">
-                ${spread.planetaryPlan.map(item => `
-                  <div class="tc-pl-chip">
-                    <div class="tc-pl-head"><b>☉ ${esc(item.planet.name)}</b> <span>(${esc(item.cards.join(', '))}) · ${esc(item.planet.day)}</span></div>
-                    <div class="tc-pl-txt">${esc(item.planet.practices[0])}. ${esc(item.planet.practices[1])}.</div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
         </div>
 
         <div class="tc-cards-reading-list">
@@ -1443,27 +1419,32 @@
   }
 
   // После вставки HTML с dealAnim=true запускает плавный переход в is-revealed
-  // и мягкое раскрытие остального разбора после переворота карт
+  // и мягкое раскрытие остального разбора после переворота карт (устойчиво на iOS Safari / Android)
   function triggerDealAnimation(scope) {
     if (typeof document === 'undefined') return;
     const table = document.getElementById('tcTable-' + scope);
     if (!table) return;
     const slots = table.querySelectorAll('.tc-slot.is-dealing');
     if (!slots.length) return;
+    // Не прыгаем экраном на мобильном - карты открываются прямо перед глазами
     void table.offsetWidth;
     requestAnimationFrame(() => {
-      slots.forEach(el => {
-        el.classList.add('is-flying');
-      });
-      setTimeout(() => {
-        table.classList.remove('tc-shuffling');
-      }, 650);
-      const afterBlocks = document.querySelectorAll(`.tc-after-reveal[data-reveal-scope="${scope}"]`);
-      if (afterBlocks.length) {
+      requestAnimationFrame(() => {
         setTimeout(() => {
-          afterBlocks.forEach(b => b.classList.add('is-open'));
-        }, 1650);
-      }
+          slots.forEach(el => {
+            el.classList.add('is-flying');
+          });
+          setTimeout(() => {
+            table.classList.remove('tc-shuffling');
+          }, 520);
+          const afterBlocks = document.querySelectorAll(`.tc-after-reveal[data-reveal-scope="${scope}"]`);
+          if (afterBlocks.length) {
+            setTimeout(() => {
+              afterBlocks.forEach(b => b.classList.add('is-open'));
+            }, 650);
+          }
+        }, 50);
+      });
     });
   }
 

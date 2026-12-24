@@ -132,7 +132,7 @@
     const fill = isColored ? `url(#${prefix}-${style})` : '#1E1F25';
     const strokeCol = (isAct || isHl) ? '#FFBA1F' : (isColored ? 'rgba(255,255,255,.72)' : 'rgba(180,192,220,.42)');
     const fontSize = r >= 22 ? 18.5 : (r >= 16 ? 13.5 : 11.5);
-    const delayStyle = pulseDelay ? `style="animation-delay:${pulseDelay}s"` : '';
+    const delayStyle = pulseDelay ? `style="animation-delay:-${pulseDelay}s"` : '';
     let s = `<g class="m-pt ${isAct ? 'active' : ''} ${isHl ? 'is-hl' : ''} ${dimmed ? 'is-dim' : ''}" data-${attrPrefix}pt="${key}" data-${attrPrefix}def="${defKey}" data-val="${val}" transform="translate(${x},${y})">`;
     if (isColored || isHl) {
       const gwStyle = isColored ? style : 'gold';
@@ -312,6 +312,7 @@
     const o = opts || {};
     const prefix = o.prefix || 'gc';
     const attrPrefix = o.attrPrefix || 'c';
+    const hlSet = o.highlightKeys && o.highlightKeys.length ? new Set(o.highlightKeys) : null;
     const cx = 300, cy = 435, R = 195;
     const dR = R * Math.SQRT1_2;
     const lerp = (x1, y1, x2, y2, t) => [+(x1 + (x2 - x1) * t).toFixed(1), +(y1 + (y2 - y1) * t).toFixed(1)];
