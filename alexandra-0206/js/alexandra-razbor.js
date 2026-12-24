@@ -583,9 +583,10 @@
   }
 
   const SCOPE = 'alexandra';
+  const isMobileInit = typeof window !== 'undefined' && window.innerWidth <= 768;
   const state = {
     tab: 'razbor',
-    pulseOn: true,
+    pulseOn: !isMobileInit,
     secActive: {},
     activeMonthKey: '2027-06',
     feedback: {},
@@ -773,8 +774,14 @@
         })
       : '';
 
+    const horarExplainHtml = `
+      <div class="explain-bar" id="step-horar">
+        <b>Что такое Хорар?</b> Это разбор ситуации по точному моменту, когда ты задала вопрос (без даты рождения). Он показывает внешние обстоятельства прямо сейчас и ближайший разворот событий
+      </div>
+    `;
+
     const horarBlockHtml = horarPack && window.HorarUI
-      ? `<div class="vis-rows-list" id="visHorarRow" style="margin-bottom:22px">${HorarUI.renderVisualHorarRow(horarPack, {
+      ? `${horarExplainHtml}<div class="vis-rows-list" id="visHorarRow" style="margin-bottom:22px">${HorarUI.renderVisualHorarRow(horarPack, {
           activePlanet: state.horarPlanet,
           activeHouse: state.horarHouse,
           pulseOn: state.pulseOn,
@@ -793,7 +800,7 @@
       : '';
 
     const triadBlockHtml = window.TarotSpread
-      ? `<div style="margin-top:22px">${TarotSpread.renderTriadSynthesisBlock(ALEXANDRA_TRIAD_SYNTHESIS)}</div>`
+      ? `<div id="step-triad" style="margin-top:22px">${TarotSpread.renderTriadSynthesisBlock(ALEXANDRA_TRIAD_SYNTHESIS)}</div>`
       : '';
 
     const brandStrategy = buildAlexandraBrandStrategy();
@@ -801,24 +808,41 @@
       ? BrandStrategy.renderBlock(brandStrategy)
       : '';
 
+    const chapterNavHtml = `
+      <nav class="chapter-nav" aria-label="Быстрый переход по главам разбора">
+        <div class="chapter-nav-lbl">5 глав разбора по порядку (нажми, чтобы перейти)</div>
+        <a class="ch-pill" href="#step-summary"><b>✦</b> Главное за 30 сек</a>
+        <a class="ch-pill" href="#step-tarot"><b>1.</b> Таро 5+3</a>
+        <a class="ch-pill" href="#step-horar"><b>2.</b> Хорар</a>
+        <a class="ch-pill" href="#step-matrix"><b>3.</b> Матрица и имя</a>
+        <a class="ch-pill" href="#step-triad"><b>4.</b> Итог 3 систем</a>
+        <a class="ch-pill" href="#step5-brand"><b>5.</b> Личный бренд</a>
+      </nav>
+    `;
+
     return `
       ${qBoxHtml}
 
+      <div id="step-tarot">
+        <div class="explain-bar">
+          <b>Как читать этот блок:</b> Таро здесь - не гадание на судьбу, а зеркало твоего состояния, страхов и лучшей тактики прямо сейчас. Ниже под картами - главный вывод за 30 секунд и все остальные шаги строго по порядку
+        </div>
+        ${tarotBlockHtml}
+      </div>
+
       <div class="${afterRevealCls}" data-reveal-scope="${SCOPE}">
-        <section class="plain-summary">
+        ${chapterNavHtml}
+
+        <section class="plain-summary" id="step-summary">
           <div class="plain-sum-tag">Главное за 30 секунд · простым языком</div>
           <h3>${esc(CASE.plainSummary.title)}</h3>
           ${CASE.plainSummary.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
           <ul class="plain-sum-list">${CASE.plainSummary.actions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
         </section>
-      </div>
 
-      ${tarotBlockHtml}
-
-      <div class="${afterRevealCls}" data-reveal-scope="${SCOPE}">
         ${horarBlockHtml}
 
-        <div class="sec-head" style="margin:6px 0 14px">
+        <div class="sec-head" id="step-matrix" style="margin:6px 0 14px">
           <div>
             <div class="sec-tag">Шаг 3 · Матрица Судьбы, новый взгляд и Халдейский код имени</div>
             <h2 class="sec-title">4 главных <span class="or">открытия</span> для решения на 2027 год</h2>
@@ -1072,12 +1096,16 @@
     ].join('\n\n');
   }
 
-  function render() {
+  function render(preserveScroll) {
+    const prevY = preserveScroll ? window.scrollY : null;
     document.body.classList.toggle('pulse-off', !state.pulseOn);
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
     if (state.tab === 'razbor') app.innerHTML = renderRazborTab();
     else if (state.tab === 'periods') app.innerHTML = renderPeriodsTab();
     else app.innerHTML = renderPlanTab();
+    if (prevY !== null && typeof window.scrollTo === 'function') {
+      window.scrollTo(0, prevY);
+    }
   }
 
   document.addEventListener('click', async (e) => {
@@ -1107,9 +1135,16 @@
       return;
     }
 
+    const tcBack = e.target.closest('.js-tc-back-table');
+    if (tcBack) {
+      const tbl = document.getElementById(`tcTable-${tcBack.dataset.scope || SCOPE}`);
+      if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
     if (e.target.closest('.js-tc-toggle-extra')) {
       state.tarotShowExtra = !state.tarotShowExtra;
-      render();
+      render(true);
       return;
     }
 
@@ -1137,37 +1172,37 @@
     if (vhorPt) {
       state.horarPlanet = vhorPt.dataset.vhorpt || vhorPt.dataset.pt;
       state.horarHouse = null;
-      render();
+      render(true);
       return;
     }
     const vhorH = e.target.closest('[data-vhorhouse]');
     if (vhorH) {
       state.horarHouse = Number(vhorH.dataset.vhorhouse);
       state.horarPlanet = null;
-      render();
+      render(true);
       return;
     }
 
-    if (e.target.closest('.js-toggle-pulse')) { state.pulseOn = !state.pulseOn; render(); return; }
+    if (e.target.closest('.js-toggle-pulse')) { state.pulseOn = !state.pulseOn; render(true); return; }
     const chip = e.target.closest('.js-vis-chip');
     if (chip) {
       e.stopPropagation();
       state.secActive[chip.dataset.sec] = { pt: chip.dataset.pt, def: chip.dataset.def, val: Number(chip.dataset.val) };
-      render(); return;
+      render(true); return;
     }
     const svgPt = e.target.closest('[data-vispt]');
     if (svgPt) {
       const wrap = svgPt.closest('[data-sec-wrap]');
       if (wrap) {
         state.secActive[wrap.dataset.secWrap] = { pt: svgPt.dataset.vispt, def: svgPt.dataset.visdef, val: Number(svgPt.dataset.val) };
-        render();
+        render(true);
       }
       return;
     }
     const mCard = e.target.closest('[data-mkey]');
-    if (mCard) { state.activeMonthKey = mCard.dataset.mkey; render(); return; }
+    if (mCard) { state.activeMonthKey = mCard.dataset.mkey; render(true); return; }
     const fbBtn = e.target.closest('[data-fb]');
-    if (fbBtn) { state.feedback[fbBtn.dataset.fb] = fbBtn.dataset.v; render(); return; }
+    if (fbBtn) { state.feedback[fbBtn.dataset.fb] = fbBtn.dataset.v; render(true); return; }
     const cpFb = e.target.closest('.js-copy-fb');
     if (cpFb) { copyText(buildFeedbackText(), cpFb); return; }
     const cpAll = e.target.closest('.js-copy-all');

@@ -1148,18 +1148,6 @@
               <p>${esc(fullCleanText(r.sphereText))}</p>
             </div>
           ` : ''}
-          ${hasDual ? `
-            <div class="tc-dual-grid">
-              <div class="tc-dual-box light ${!slot.reversed ? 'is-active' : ''}">
-                <div class="tc-dual-head">☀ Светлая грань ${!slot.reversed ? '<span>· сейчас активна</span>' : '<span>· куда вывести</span>'}</div>
-                <p>${esc(slot.lightSeer)}</p>
-              </div>
-              <div class="tc-dual-box shadow ${slot.reversed ? 'is-active' : ''}">
-                <div class="tc-dual-head">☾ Теневая грань ${slot.reversed ? '<span>· сейчас активна</span>' : '<span>· чего остерегаться</span>'}</div>
-                <p>${esc(slot.shadowSeer)}</p>
-              </div>
-            </div>
-          ` : ''}
           ${!hasPersonal ? `
             <div class="tc-insp-general">
               <div class="tc-insp-lbl">Классическое значение колоды «Магическое таро»</div>
@@ -1170,12 +1158,32 @@
             <div class="tc-insp-lbl">${slot.isAvoidPos ? 'Ловушка этой позиции - чего точно избегать' : 'Конкретный шаг и выход по этой карте'}</div>
             <p>${esc(slot.actionGuidance)}</p>
           </div>
-          ${slot.reflectionQuestion ? `
-            <div class="tc-insp-question">
-              <div class="tc-insp-lbl">Честный вопрос к себе</div>
-              <p>${esc(slot.reflectionQuestion)}</p>
-            </div>
+          ${(hasDual || slot.reflectionQuestion) ? `
+            <details class="tc-deep-more">
+              <summary>Подробнее: свет/тень карты и вопрос к себе</summary>
+              <div class="tc-deep-more-body">
+                ${hasDual ? `
+                  <div class="tc-dual-grid">
+                    <div class="tc-dual-box light ${!slot.reversed ? 'is-active' : ''}">
+                      <div class="tc-dual-head">☀ Светлая грань ${!slot.reversed ? '<span>· сейчас активна</span>' : '<span>· куда вывести</span>'}</div>
+                      <p>${esc(slot.lightSeer)}</p>
+                    </div>
+                    <div class="tc-dual-box shadow ${slot.reversed ? 'is-active' : ''}">
+                      <div class="tc-dual-head">☾ Теневая грань ${slot.reversed ? '<span>· сейчас активна</span>' : '<span>· чего остерегаться</span>'}</div>
+                      <p>${esc(slot.shadowSeer)}</p>
+                    </div>
+                  </div>
+                ` : ''}
+                ${slot.reflectionQuestion ? `
+                  <div class="tc-insp-question">
+                    <div class="tc-insp-lbl">Честный вопрос к себе</div>
+                    <p>${esc(slot.reflectionQuestion)}</p>
+                  </div>
+                ` : ''}
+              </div>
+            </details>
           ` : ''}
+          <button type="button" class="tc-back-top js-tc-back-table" data-scope="${esc(scope)}">↑ Вернуться к столу карт</button>
         </div>
       </article>
     `;
@@ -1421,12 +1429,7 @@
     if (!table) return;
     const slots = table.querySelectorAll('.tc-slot.is-dealing');
     if (!slots.length) return;
-    // На телефоне сначала прокручиваем к столу Таро, чтобы человек гарантированно увидел выкладку и переворот карт
-    if (typeof window !== 'undefined' && window.innerWidth <= 960) {
-      try {
-        table.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } catch (e) {}
-    }
+    // Не прыгаем экраном на мобильном - карты открываются прямо перед глазами
     void table.offsetWidth;
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -1436,14 +1439,14 @@
           });
           setTimeout(() => {
             table.classList.remove('tc-shuffling');
-          }, 720);
+          }, 520);
           const afterBlocks = document.querySelectorAll(`.tc-after-reveal[data-reveal-scope="${scope}"]`);
           if (afterBlocks.length) {
             setTimeout(() => {
               afterBlocks.forEach(b => b.classList.add('is-open'));
-            }, 1700);
+            }, 650);
           }
-        }, 70);
+        }, 50);
       });
     });
   }
